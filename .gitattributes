@@ -1,2 +1,6 @@
 * text=auto
 *.cmd text eol=crlf
+
+android/gradlew text eol=lf
+*.sh text eol=lf
+*.jar binary
