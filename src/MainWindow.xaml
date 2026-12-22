@@ -104,7 +104,7 @@
         <Setter.Value>
           <ControlTemplate TargetType="TabItem">
             <StackPanel>
-              <TextBlock x:Name="G" Text="{TemplateBinding Tag}" FontSize="12" Foreground="#55626F" Margin="16,6,0,2" IsHitTestVisible="False"/>
+              <TextBlock x:Name="G" Text="{TemplateBinding Tag}" FontSize="12" Foreground="#55626F" Margin="16,3,0,1" IsHitTestVisible="False"/>
               <Border x:Name="B" Padding="16,2" Margin="12,0,0,1" CornerRadius="5" Background="Transparent" MinWidth="156">
                 <TextBlock x:Name="T" Text="{TemplateBinding Header}"/>
               </Border>
@@ -291,6 +291,7 @@
                 <Button x:Name="HomeNetStart" DockPanel.Dock="Right" Content="{Binding Content, ElementName=NetStart}" Style="{StaticResource Primary}" Padding="16,8" Margin="16,0,0,0" VerticalAlignment="Center"/>
                 <Button x:Name="HomeNetRefresh" DockPanel.Dock="Right" Content="Volver a comprobar" Style="{StaticResource Link}" Margin="16,0,0,0" VerticalAlignment="Center" IsEnabled="{Binding IsEnabled, ElementName=RedRefresh}"/>
                 <Button Tag="Analizador wifi" DockPanel.Dock="Right" Content="Analizador wifi" Style="{StaticResource Link}" Margin="16,0,0,0" VerticalAlignment="Center"/>
+                <Button Tag="Dispositivos" DockPanel.Dock="Right" Content="Dispositivos" Style="{StaticResource Link}" Margin="16,0,0,0" VerticalAlignment="Center"/>
                 <Button Tag="Red" DockPanel.Dock="Right" Content="Ver detalles" Style="{StaticResource Link}" Margin="16,0,0,0" VerticalAlignment="Center"/>
                 <TextBlock DockPanel.Dock="Left" Text="&#xE968;" Style="{StaticResource Icon}" FontSize="22" Foreground="#0F5C73" Margin="0,0,14,0"/>
                 <StackPanel VerticalAlignment="Center">
@@ -746,8 +747,80 @@
                              Text="Tarda unos 20 segundos y usa los servidores públicos de LibreSpeed. Gasta hasta unos 600 MB: evítalo con datos móviles."/>
                 </StackPanel>
               </Border>
+              <Border Background="White" BorderBrush="#D5DBE1" BorderThickness="1" CornerRadius="6" Margin="0,12,8,0" Padding="16,12">
+                <StackPanel>
+                  <DockPanel>
+                    <Button x:Name="EstStart" DockPanel.Dock="Right" Content="Medir estabilidad" Style="{StaticResource Primary}" VerticalAlignment="Center" Margin="16,0,0,0"/>
+                    <StackPanel>
+                      <TextBlock Text="Estabilidad de la conexión" FontWeight="SemiBold"/>
+                      <TextBlock FontSize="12" Foreground="#55626F" TextWrapping="Wrap" Margin="0,2,0,0"
+                                 Text="Busca cortes y retrasos, y dice si falla tu red o tu operador. Contacta cada segundo con tu router, 1.1.1.1 y 9.9.9.9."/>
+                      <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <RadioButton x:Name="EstShort" GroupName="Est" Content="3 minutos" IsChecked="True" VerticalContentAlignment="Center"/>
+                        <RadioButton x:Name="EstLong" GroupName="Est" Content="15 minutos, para cortes sueltos" Margin="20,0,0,0" VerticalContentAlignment="Center"/>
+                      </StackPanel>
+                    </StackPanel>
+                  </DockPanel>
+                  <StackPanel x:Name="EstResults" Visibility="Collapsed" Margin="0,12,0,0">
+                    <TextBlock x:Name="EstTitle" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                    <TextBlock x:Name="EstText" TextWrapping="Wrap" Margin="0,2,0,8"/>
+                    <ItemsControl x:Name="EstRows" Focusable="False">
+                      <ItemsControl.ItemTemplate><DataTemplate>
+                        <UniformGrid Rows="1" Margin="0,4">
+                          <StackPanel><TextBlock Text="{Binding Name}" FontSize="12" Foreground="#55626F"/><TextBlock Text="{Binding Level}" Foreground="{Binding Color}" FontWeight="SemiBold"/></StackPanel>
+                          <StackPanel><TextBlock Text="Latencia" FontSize="12" Foreground="#55626F"/><TextBlock Text="{Binding Latency}"/></StackPanel>
+                          <StackPanel ToolTip="Cuánto cambia la latencia de una respuesta a la siguiente."><TextBlock Text="Variación" FontSize="12" Foreground="#55626F"/><TextBlock Text="{Binding Jitter}"/></StackPanel>
+                          <StackPanel><TextBlock Text="Sin respuesta" FontSize="12" Foreground="#55626F"/><TextBlock Text="{Binding Lost}"/></StackPanel>
+                          <StackPanel ToolTip="Tres segundos seguidos o más sin respuesta."><TextBlock Text="Cortes" FontSize="12" Foreground="#55626F"/><TextBlock Text="{Binding Cuts}"/></StackPanel>
+                        </UniformGrid>
+                      </DataTemplate></ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Border x:Name="EstChart" Margin="0,8,0,0"/>
+                  </StackPanel>
+                  <TextBlock x:Name="EstStatus" FontSize="12" Foreground="#55626F" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                </StackPanel>
+              </Border>
             </StackPanel>
           </ScrollViewer>
+        </DockPanel>
+      </TabItem>
+      <TabItem x:Name="DisTab" Header="Dispositivos">
+        <DockPanel Margin="24,0,24,20">
+          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="Busca qué equipos están conectados a tu red y avisa si aparece uno nuevo. La lista se guarda solo en este PC."/>
+          <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <Button x:Name="DisStart" DockPanel.Dock="Right" Content="Buscar dispositivos" Style="{StaticResource Primary}"/>
+            <Button x:Name="DisForget" DockPanel.Dock="Right" Content="Olvidar la lista" Style="{StaticResource Plain}" Margin="0,0,10,0"/>
+            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+              <TextBlock x:Name="DisStatus" TextWrapping="Wrap" Text="Úsalo en tu propia red. Solo busca cuando lo pides." AutomationProperties.LiveSetting="Polite"/>
+              <ProgressBar x:Name="DisBar" Height="4" Margin="0,6,0,0" Visibility="Collapsed" AutomationProperties.Name="Progreso de la búsqueda"/>
+            </StackPanel>
+          </DockPanel>
+          <Border x:Name="DisNotice" DockPanel.Dock="Top" Visibility="Collapsed" Background="White" BorderBrush="#D5DBE1" BorderThickness="1" CornerRadius="6" Padding="16,12" Margin="0,0,0,12">
+            <DockPanel>
+              <Button x:Name="DisAccept" DockPanel.Dock="Right" Content="Marcar como conocidos" Style="{StaticResource Plain}" VerticalAlignment="Center" Margin="16,0,0,0"/>
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock x:Name="DisTitle" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                <TextBlock x:Name="DisText" TextWrapping="Wrap" Margin="0,2,0,0"/>
+              </StackPanel>
+            </DockPanel>
+          </Border>
+          <Grid>
+            <ListView x:Name="DisList" Style="{StaticResource Grid}" Visibility="Collapsed" SelectionMode="Single" AutomationProperties.Name="Dispositivos conectados">
+              <ListView.View><GridView>
+                <GridViewColumn Header="Nombre" Width="224"><GridViewColumn.CellTemplate><DataTemplate>
+                  <TextBlock Text="{Binding Name}" FontWeight="{Binding Weight}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
+                </DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
+                <GridViewColumn Header="Estado" Width="108"><GridViewColumn.CellTemplate><DataTemplate>
+                  <TextBlock Text="{Binding State}" Foreground="{Binding Color}" FontWeight="SemiBold" ToolTip="{Binding Seen}"/>
+                </DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
+                <GridViewColumn Header="IP" Width="108" DisplayMemberBinding="{Binding Address}"/>
+                <GridViewColumn Header="Fabricante" Width="164"><GridViewColumn.CellTemplate><DataTemplate>
+                  <TextBlock Text="{Binding Maker}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Maker}"/>
+                </DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
+                <GridViewColumn Header="MAC" Width="130" DisplayMemberBinding="{Binding Mac}"/>
+              </GridView></ListView.View>
+            </ListView>
+          </Grid>
         </DockPanel>
       </TabItem>
       <TabItem x:Name="WifTab" Header="Analizador wifi">

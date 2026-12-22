@@ -39,7 +39,7 @@ namespace Netto
         protected static readonly Brush Muted = Make("#55626F"), Line = Make("#E3E7EB"), Mine = Make("#0F5C73");
         static readonly Typeface Face = new Typeface("Segoe UI");
 
-        static Brush Make(string color)
+        protected static Brush Make(string color)
         {
             var brush = (Brush)new BrushConverter().ConvertFromString(color);
             brush.Freeze();
