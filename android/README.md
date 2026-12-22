@@ -39,9 +39,19 @@ Versión de Netto para Android 8 y posteriores. Es una aplicación propia, no un
 ## Dispositivos conectados y estabilidad
 
 - La búsqueda de equipos solo mira tu propia red, y solo cuando la pides. La lista se guarda en el móvil, separada por red.
-- Android no deja ver la dirección física de los otros equipos. Netto los reconoce por el nombre o el identificador que anuncian; los que no anuncian nada salen como «Sin identificar» y nunca se dan por nuevos.
+- Android no deja ver la dirección física de los otros equipos. Netto los reconoce por el nombre o el identificador que anuncian; los que no anuncian nada salen como «Sin identificar» y nunca se dan por nuevos. Para ver la MAC hay una opción avanzada, explicada abajo.
 - Sin el permiso de ubicación, Android no dice el nombre del wifi, y Netto distingue las redes por la dirección del router. Dos casas con la misma compartirían lista.
 - La estabilidad se mide con un ping por segundo al router y a 1.1.1.1 y 9.9.9.9, durante 3 o 15 minutos.
+
+## MAC de los dispositivos, con Shizuku
+
+Opción avanzada y apagada de serie. En **Dispositivos conectados**, toca **Ver la MAC de los dispositivos**: Netto guía paso a paso y marca lo que ya está hecho.
+
+- [Shizuku](https://shizuku.rikka.app/) es una aplicación gratuita y de código abierto, ajena a Netto. Da a las aplicaciones que autorices casi el mismo acceso que un ordenador conectado por USB, sin modificar el móvil.
+- Netto lo usa solo para ejecutar `ip -4 neigh show`, que dice qué MAC tiene cada dirección de tu red, y solo al buscar dispositivos. El código está en [Mac.kt](app/src/main/java/io/github/oscaja/netto/Mac.kt).
+- Con la MAC se ve el fabricante y se reconocen mejor los equipos nuevos. Muchos móviles usan una MAC inventada para cada wifi: salen como «Dirección privada».
+- Desde Android 11 se activa sin ordenador. En versiones anteriores hace falta uno. Hay que iniciar Shizuku otra vez al reiniciar el móvil.
+- Necesita las opciones de desarrollador, y algunas aplicaciones de bancos no funcionan con ellas.
 
 ## Instalar
 
@@ -84,6 +94,10 @@ Netto no lee tu posición ni envía tus archivos, tus aplicaciones o las redes q
 Netto también usa dos permisos que Android concede solo: ver las aplicaciones instaladas y pedir su desinstalación. Android siempre pregunta antes de quitar una.
 
 Al abrirse, Netto consulta en GitHub si hay una versión nueva y comprueba la red con 1.1.1.1, 8.8.8.8 y una página de prueba de Google. El test de velocidad usa los servidores de [LibreSpeed](https://librespeed.org) solo al pulsar el botón. No envía datos tuyos.
+
+## Componentes de otros autores
+
+[Shizuku API](https://github.com/RikkaApps/Shizuku-API) (MIT) y la lista de fabricantes de [oui-data](https://github.com/silverwind/oui-data) (BSD-2), que sale del registro público del IEEE. Sus licencias van dentro de la aplicación, en [licencias.txt](app/src/main/assets/licencias.txt).
 
 ## Compilar
 

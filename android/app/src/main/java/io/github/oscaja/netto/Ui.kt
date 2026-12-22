@@ -1,4 +1,4 @@
-// Piezas de la interfaz, con las vistas incluidas en Android: así Netto no necesita bibliotecas.
+// Piezas de la interfaz, con las vistas incluidas en Android: así Netto no necesita bibliotecas para dibujar.
 package io.github.oscaja.netto
 
 import android.app.Activity

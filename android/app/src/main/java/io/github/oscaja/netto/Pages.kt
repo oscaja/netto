@@ -47,6 +47,7 @@ object Pages {
         "Red" -> NetworkPage(a)
         "Analizador wifi" -> WifiPage(a)
         "Dispositivos conectados" -> LanPage(a)
+        "MAC de los dispositivos" -> MacPage(a)
         "Estabilidad de la conexión" -> StabilityPage(a)
         "Cobertura por habitaciones" -> CoveragePage(a)
         "Permisos" -> PermissionsPage(a)

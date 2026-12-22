@@ -54,6 +54,10 @@ class LocalNet(val network: Network, val own: String, val prefix: Int, val route
 }
 
 class LanPage(a: MainActivity) : Page(a, "Dispositivos conectados") {
+    private val macs = MacReader(a.applicationContext)
+    private lateinit var macTitle: TextView
+    private lateinit var macDetail: TextView
+    private lateinit var note: TextView
     private val store = LanStore(File(a.filesDir, "dispositivos.json"))
     private lateinit var status: TextView
     private lateinit var alert: LinearLayout
@@ -71,8 +75,18 @@ class LanPage(a: MainActivity) : Page(a, "Dispositivos conectados") {
         }
         ui.enable(forget, false)
         alert = ui.column(); rows = ui.column()
+        macTitle = ui.text("", 15f, bold = true); macDetail = ui.hint(""); note = ui.hint("")
         return ui.scroll(ui.column(ui.hint("Busca solo en tu propia red y solo cuando lo pulsas. La lista se guarda en este móvil y no se envía a ningún sitio."),
-            search, status, alert, rows, ui.hint("Android no deja ver la dirección física de los otros equipos. Por eso el fabricante solo sale si el equipo lo dice, y Netto reconoce a cada uno por el nombre o el identificador que anuncia. Los que no anuncian nada salen como «Sin identificar» y no se puede saber si son nuevos. Un equipo dormido puede no aparecer."), forget, gap = 12))
+            search, status, alert, rows, note, ui.card(ui.column(macTitle, macDetail, gap = 3)) { a.open("MAC de los dispositivos") }, forget, gap = 12))
+    }
+
+    override fun shown() {
+        val on = macs.wanted
+        val ready = on && macs.state() == MacReader.State.READY
+        macTitle.text = if (ready) "MAC de los dispositivos: activado" else if (on) "MAC de los dispositivos: falta un paso" else "Ver la MAC de los dispositivos"
+        macDetail.text = if (ready) "Se lee con Shizuku. Toca para cambiarlo." else if (on) "Shizuku está parado o sin autorizar. Toca para ver qué falta." else "Opción avanzada. Necesita otra aplicación, Shizuku. Toca para ver los pasos."
+        note.text = (if (on) "«Dirección privada» quiere decir que el equipo usa una MAC inventada para esta red y oculta su fabricante. Donde pone «MAC no disponible», el móvil no la ha recibido."
+            else "Android no deja ver la dirección física de los otros equipos. Por eso el fabricante solo sale si el equipo lo dice, y Netto reconoce a cada uno por el nombre o el identificador que anuncia. Los que no anuncian nada salen como «Sin identificar» y no se puede saber si son nuevos.") + " Un equipo dormido puede no aparecer."
     }
 
     private fun end(text: String) { job = null; search.text = "Buscar dispositivos"; status.text = text }
@@ -91,32 +105,36 @@ class LanPage(a: MainActivity) : Page(a, "Dispositivos conectados") {
         val network = key
         val finder = LanSearch({ net.network.socketFactory.createSocket() }, { DatagramSocket().also { net.network.bindSocket(it) } }, try { NetworkInterface.getByName(net.card) } catch (_: SocketException) { null })
         a.work(mine, {
-            val found = finder.run(net.own, net.router, addresses, mine) { n, all -> if (n % 10 == 0) a.runOnUiThread { if (job === mine) status.text = "Buscando: $n de $all direcciones…" } }
+            var found = finder.run(net.own, net.router, addresses, mine) { n, all -> if (n % 10 == 0) a.runOnUiThread { if (job === mine) status.text = "Buscando: $n de $all direcciones…" } }
+            val table = if (macs.wanted) macs.read()?.let { Lan.parseArp(it, net.card) } else null
+            mine.check()
+            if (table != null) found = Lan.withMacs(found, table, addresses, macs.makers(table.map { it.mac }))
             val before = store.read(network)
-            val (shown, keep) = Lan.compare(before, found, System.currentTimeMillis())
+            val (shown, keep) = Lan.compare(before, found, System.currentTimeMillis(), table != null)
             store.write(network, keep)
-            shown to (before == null)
-        }, { end("No se ha podido buscar: $it") }) { (shown, first) ->
+            Triple(shown, before == null, table != null)
+        }, { end("No se ha podido buscar: $it") }) { (shown, first, read) ->
             val here = shown.count { it.presence != Presence.AWAY }
-            end(count(here, "equipo conectado.", "equipos conectados.") + (if (first) " Es la primera búsqueda en esta red: todos quedan como conocidos." else "") + if (whole) "" else " Tu red es muy grande: solo se han mirado las 254 direcciones cercanas.")
-            show(shown)
+            end(count(here, "equipo conectado.", "equipos conectados.") + (if (first) " Es la primera búsqueda en esta red: todos quedan como conocidos." else "") + if (whole) "" else " Tu red es muy grande: solo se han mirado las 254 direcciones cercanas." + if (macs.wanted && !read) " No se han podido leer las MAC: comprueba que Shizuku está en marcha." else "")
+            show(shown, read)
         }
     }
 
-    private fun show(list: List<Seen>) {
+    private fun show(list: List<Seen>, read: Boolean) {
         alert.removeAllViews(); rows.removeAllViews()
         ui.enable(forget, true)
         val fresh = list.count { it.presence == Presence.NEW }
         if (fresh > 0) alert.addView(ui.card(ui.column(ui.text(count(fresh, "equipo nuevo", "equipos nuevos"), 17f, R.color.warn, true), ui.hint("Si no lo reconoces, cambia la contraseña del wifi."),
             ui.button("Marcar como conocidos") {
                 store.write(key, store.read(key).orEmpty().map { Neighbor(it.ip, it.name, it.maker, it.ids, it.seen, true) })
-                show(list.map { if (it.presence == Presence.NEW) Seen(it.ip, it.name, it.maker, Presence.HERE, it.role, it.identified) else it })
+                show(list.map { if (it.presence == Presence.NEW) Seen(it.ip, it.name, it.maker, Presence.HERE, it.role, it.identified, it.mac) else it }, read)
             }, gap = 8)))
         for (d in list) {
             val title = d.name.ifEmpty { d.role.ifEmpty { "Sin nombre" } }
             val detail = listOf(if (d.name.isEmpty()) "" else d.role, d.ip, d.maker, if (d.identified) "" else "Sin identificar").filter { it.isNotEmpty() }.joinToString(" · ")
+            val mac = if (d.mac.isNotEmpty()) "\nMAC ${d.mac}" else if (read && d.role != "Este móvil") "\nMAC no disponible" else ""
             rows.addView(ui.card(ui.column(ui.row(ui.text(title, 15f, if (d.presence == Presence.AWAY) R.color.soft else R.color.ink, true),
-                ui.text(d.presence.label, 14f, when (d.presence) { Presence.NEW -> R.color.warn; Presence.HERE -> R.color.green; Presence.AWAY -> R.color.soft }, true)), ui.hint(detail), gap = 3)), LinearLayout.LayoutParams(FILL, WRAP).apply { bottomMargin = ui.dp(8) })
+                ui.text(d.presence.label, 14f, when (d.presence) { Presence.NEW -> R.color.warn; Presence.HERE -> R.color.green; Presence.AWAY -> R.color.soft }, true)), ui.hint(detail + mac), gap = 3)), LinearLayout.LayoutParams(FILL, WRAP).apply { bottomMargin = ui.dp(8) })
         }
     }
 

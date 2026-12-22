@@ -1,7 +1,8 @@
 #!/bin/bash
-# Abre Netto en un Android virtual y recorre sus secciones. Falla si se cierra o si falta algo esencial.
+# Abre Netto en un Android virtual y recorre sus secciones. Recibe el APK de Netto y el de Shizuku. Falla si se cierra o si falta algo esencial.
 set -u
 P=io.github.oscaja.netto
+S=moe.shizuku.privileged.api # para leer las MAC
 mkdir -p capturas
 seen() { dump | grep -oP '(?:text|content-desc)="\K[^"]+' | head -25 | tr '\n' '|'; }
 fail() { echo "::error::$1 Se ve: $(seen)"; shot fallo; adb shell dumpsys window | grep mCurrentFocus | sed 's/^/::error::/'; adb logcat -d -b crash | head -12 | sed 's/^/::error::/'; exit 1; }
@@ -65,6 +66,21 @@ wifi "antes de buscar dispositivos"; tap "Dispositivos conectados"; tap "Buscar 
 echo "::notice::Dispositivos: $(seen)"
 tap "Buscar dispositivos"; sleep 3; for _ in $(seq 60); do dump | grep -q "conectados\." && break; sleep 1; done; sees "conectados."
 dump | grep -q 'text="Nuevo"' && fail "Da por nuevo algo que ya estaba."
+tap "Ver la MAC de los dispositivos"; sees "Falta instalar Shizuku"; shot mac-guia
+adb install "$2" || fail "No se instala Shizuku."
+adb shell monkey -p $S -c android.intent.category.LAUNCHER 1 > /dev/null; sleep 5; shot shizuku
+adb shell am start -W -n $P/.MainActivity > /dev/null; sees "Shizuku está parado"
+adb shell "$(adb shell pm path $S | sed 's/^package://; s/base.apk$//' | tr -d '\r')lib/x86_64/libshizuku.so"
+sees "Falta autorizar a Netto"; shot mac-autorizar; tap "Autorizar a Netto"; shot mac-permiso
+echo "::notice::Permiso de Shizuku: $(seen)"
+tap "Allow all the time"; sees "La próxima búsqueda de dispositivos mostrará su MAC."; shot mac-activado; back
+tap "Buscar dispositivos"; sleep 3; for _ in $(seq 60); do dump | grep -q "conectados\." && break; sleep 1; done; sees "conectados."; shot mac-dispositivos
+echo "::notice::MAC: $(seen)"
+dump | grep -qE 'MAC ([0-9A-F]{2}:){5}[0-9A-F]{2}' || fail "No aparece ninguna MAC. $(adb shell ip -4 neigh show | tr '\n' '|')"
+dump | grep -q 'text="Nuevo"' && fail "Da por nuevo algo que ya estaba al leer las MAC."
+adb shell ps -A | grep -q "$P:mac" && fail "El proceso que lee las MAC sigue abierto."
+adb shell pkill -f shizuku_server; sleep 2
+tap "Buscar dispositivos"; sleep 3; sees "No se han podido leer las MAC"; sees "Este móvil"
 back
 wifi "antes de medir la estabilidad"; tap "Estabilidad de la conexión"; tap "Medir estabilidad (3 minutos)"; sleep 40; shot estabilidad-midiendo
 adb shell input tap $at # el mismo botón, que ahora dice «Detener»

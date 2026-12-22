@@ -204,6 +204,34 @@ class NettoTest {
         val v = judge(50 to ok, 3 to Beat(5.0, null), 7 to ok)!!; assertEquals(1, v.internet.cuts); assertEquals(5.0, v.internet.loss, 0.01); assertEquals(20.0, v.internet.latency!!, 0.0)
     }
 
+    @Test fun `lee las MAC y reconoce los equipos por ellas`() {
+        val table = Lan.parseArp("""
+            10.0.0.1 dev wlan0 lladdr 1c:3b:f3:00:00:01 router REACHABLE
+            10.0.0.2 dev wlan0 lladdr 92:11:22:33:44:55 STALE
+            10.0.0.3 dev wlan0  FAILED
+            10.0.0.4 dev wlan0 lladdr 1c:3b:f3:00:00:04 REACHABLE
+            10.0.0.5 dev wlan0 lladdr 1c:3b:f3:00:00:05 STALE
+            10.0.0.6 dev rmnet0 lladdr 1c:3b:f3:00:00:06 REACHABLE
+            sin permiso""", "wlan0")
+        assertEquals(listOf("10.0.0.1", "10.0.0.2", "10.0.0.4", "10.0.0.5"), table.map { it.ip }); assertEquals("1C:3B:F3:00:00:01", table[0].mac)
+        val makers = Lan.makers(sequenceOf("Otro\tAABBCC", "TP-Link\t0000001C3BF3"), table.map { it.mac }); assertEquals(setOf("TP-Link"), makers.values.toSet()); assertEquals(3, makers.size)
+        fun f(ip: String, vararg ids: String) = Found(ip, "", "", ids.toSet(), ip == "10.0.0.1")
+        val plain = listOf(f("10.0.0.1"), f("10.0.0.2"), f("10.0.0.3")); val near = (1..9).map { "10.0.0.$it" }
+        val found = Lan.withMacs(plain, table, near, makers)
+        assertEquals(listOf("10.0.0.1", "10.0.0.2", "10.0.0.3", "10.0.0.4"), found.map { it.ip }) // el 4 contesta al sistema aunque no a Netto; el 5 puede haberse ido
+        assertEquals(listOf("TP-Link", "Dirección privada", "", "TP-Link"), found.map { it.maker }); assertEquals("", found[2].mac)
+        // Activar las MAC no convierte en nuevo lo que ya estaba sin identificar.
+        val (_, before) = Lan.compare(null, plain, 1000)
+        val (shown, kept) = Lan.compare(before, found, 2000, true); assertTrue(shown.none { it.presence == Presence.NEW }); assertEquals("92:11:22:33:44:55", shown.first { it.ip == "10.0.0.2" }.mac)
+        val other = Found("10.0.0.7", "", "", setOf("arp:1C:3B:F3:00:00:07"), mac = "1C:3B:F3:00:00:07")
+        assertEquals(listOf("10.0.0.7"), Lan.compare(kept, found + other, 3000, true).first.filter { it.presence == Presence.NEW }.map { it.ip })
+        // Sin leerlas, no se da por desconectado a quien solo se conoce por su MAC, y no se olvida.
+        val (hidden, still) = Lan.compare(kept, plain, 3000); assertTrue(hidden.none { it.presence == Presence.AWAY }); assertEquals(kept.size, still.size)
+        // Detrás de un repetidor todos llevan su MAC: no los distingue.
+        val same = Lan.parseArp("10.0.0.2 dev w lladdr 1c:3b:f3:00:00:04 STALE\n10.0.0.3 dev w lladdr 1c:3b:f3:00:00:04 STALE", "w")
+        assertTrue(Lan.withMacs(plain, same, near, makers).all { it.ids.isEmpty() })
+    }
+
     @Test fun `resume la cobertura`() {
         val salon = Spot("Salón", -50, "5 GHz", 0); val pasillo = Spot("Pasillo", -70, "5 GHz", 0); val bano = Spot("Baño", -82, "5 GHz", 0)
         assertEquals("La señal llega bien a todos los sitios medidos.", Coverage.summary(listOf(salon, salon)))
