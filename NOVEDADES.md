@@ -1,1 +1,2 @@
 - La pantalla principal muestra el estado de la red y permite hacer ahí el test de velocidad.
+- El menú lateral vuelve a caber entero en la ventana.
