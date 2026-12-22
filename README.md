@@ -27,6 +27,7 @@ Al abrir Netto eliges qué quieres hacer, y dentro de cada sección tienes el me
 |  | Acelerar | Diagnostica qué frena el equipo y permite apagar animaciones, transparencias y otras funciones |
 |  | Herramientas | Repara Windows, comprueba discos, restablece la red, crea puntos de restauración y más |
 | Cuando lo necesites | Red | Averigua si falla el equipo, el router, internet o el DNS, y mide la velocidad. También en la pantalla principal |
+|  | Analizador wifi | Redes cercanas, canales ocupados, canal recomendado y evolución de la señal |
 |  | Instalar | Instala aplicaciones con winget, desde una lista de más de 480 o buscando |
 |  | Cambio de PC | Guarda la lista de aplicaciones y los controladores antes de formatear, y los recupera después |
 |  | Equipo | Componentes, salud de los discos y batería |
@@ -66,6 +67,13 @@ Limpiar el registro libera muy poco espacio y no acelera el equipo, y Microsoft 
 - Nunca instala nada sin preguntar. Antes de sustituir el `.exe` comprueba que coincide con el `SHA256SUMS.txt` publicado. Eso detecta descargas dañadas, pero no sustituye a una firma digital.
 - Si algo falla, sigues con la versión que tenías.
 
+## Analizador wifi
+
+- Solo consulta a Windows y no envía nada. Busca redes cada 10 segundos mientras la sección está abierta.
+- Windows 11 pide el permiso de ubicación para ver las redes. Si falta, Netto lo explica y abre los ajustes.
+- El canal recomendado es el que menos pisan las demás redes, contando su señal y su ancho. Tu red no se cuenta. Solo propone cambiar si el tuyo está al menos un 30 % más ocupado que el mejor.
+- En 5 GHz no recomienda los canales del 52 al 144, porque comparten uso con radares.
+
 ## Compilar
 
 No hay que instalar nada: usa el compilador de C# incluido en Windows.
@@ -92,7 +100,8 @@ El programa queda en `dist\Netto.exe`. El código usa C# 5, la versión que admi
 - `src/Extras.cs`: historial, aplicaciones preinstaladas, tareas y servicios, y red.
 - `src/NetworkSpeed.cs`: test de velocidad.
 - `src/SelfUpdate.cs`: actualización del propio Netto.
-- `src/App.cs`, `src/HomePages.cs`, `src/HealthPages.cs`, `src/TransferPages.cs`, `src/HistoryPage.cs`, `src/SelfUpdatePage.cs`, `src/Pages.cs`, `src/InstallPage.cs`, `src/SystemPages.cs`, `src/ToolPages.cs`, `src/MainWindow.xaml`: interfaz.
+- `src/Wifi.cs`: lectura de redes wifi y canal recomendado.
+- `src/App.cs`, `src/HomePages.cs`, `src/HealthPages.cs`, `src/TransferPages.cs`, `src/HistoryPage.cs`, `src/SelfUpdatePage.cs`, `src/WifiPage.cs`, `src/Pages.cs`, `src/InstallPage.cs`, `src/SystemPages.cs`, `src/ToolPages.cs`, `src/MainWindow.xaml`: interfaz.
 - `tests/Tests.cs`: pruebas, dentro de una carpeta temporal y una clave de registro propias.
 
 ## Publicar una versión

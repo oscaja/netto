@@ -119,6 +119,7 @@ static class Tests
             TestWingetErrors();
             TestInstall();
             TestSelfUpdate(sandbox);
+            TestWifi();
             TestRegistry(sandbox);
             TestSystemTools();
             TestHealth();
@@ -232,6 +233,61 @@ static class Tests
     }
 
     // Trabaja solo en una clave propia de HKEY_CURRENT_USER, que se borra al acabar.
+    static WifiNetwork Net(string name, string bssid, int signal, WifiBand band, int channel, int center, int width)
+    {
+        return new WifiNetwork { Name = name, Bssid = bssid, Signal = signal, Primary = Wifi.Frequency(band, channel), Center = Wifi.Frequency(band, center), Width = width };
+    }
+
+    static WifiNetwork Elements(int mhz, bool privacy, params byte[] data)
+    {
+        var n = new WifiNetwork { Primary = mhz };
+        Wifi.ReadElements(n, data, privacy);
+        return n;
+    }
+
+    static void TestWifi()
+    {
+        Check(Wifi.ChannelOf(2412) == 1 && Wifi.ChannelOf(2472) == 13 && Wifi.ChannelOf(2484) == 14 && Wifi.ChannelOf(5180) == 36 && Wifi.ChannelOf(5825) == 165 && Wifi.ChannelOf(5955) == 1 && Wifi.ChannelOf(6135) == 37
+            && Wifi.Frequency(WifiBand.Ghz6, 37) == 6135 && Wifi.BandOf(5825) == WifiBand.Ghz5 && Wifi.BandOf(5955) == WifiBand.Ghz6, "wifi: canales y bandas");
+        Check(Wifi.LevelName(-60) == "Buena" && Wifi.LevelName(-61) == "Normal" && Wifi.LevelName(-75) == "Normal" && Wifi.LevelName(-76) == "Débil", "wifi: niveles de señal");
+
+        byte[] psk = { 48, 20, 1, 0, 0, 15, 172, 4, 1, 0, 0, 15, 172, 4, 1, 0, 0, 15, 172, 2, 0, 0 };
+        var n = Elements(2412, true, new byte[] { 45, 0, 61, 2, 1, 5 }.Concat(psk).ToArray());
+        Check(n.Width == 40 && n.Center == 2422 && n.Standard == "Wi-Fi 4 (n)" && n.Security == "WPA2", "wifi: 40 MHz en 2,4 GHz");
+        n = Elements(5180, true, 45, 0, 61, 2, 36, 5, 191, 0, 192, 3, 1, 42, 0, 255, 1, 35, 48, 22, 1, 0, 0, 15, 172, 4, 1, 0, 0, 15, 172, 4, 2, 0, 0, 15, 172, 2, 0, 15, 172, 8);
+        Check(n.Width == 80 && n.Center == 5210 && n.Standard == "Wi-Fi 6 (ax)" && n.Security == "WPA2/WPA3", "wifi: 80 MHz, Wi-Fi 6 y seguridad mixta");
+        n = Elements(5500, true, 45, 0, 191, 0, 192, 3, 1, 106, 114);
+        Check(n.Width == 160 && n.Center == 5570 && n.Standard == "Wi-Fi 5 (ac)" && n.Security == "WEP", "wifi: 160 MHz en 5 GHz");
+        n = Elements(6135, true, 255, 1, 35, 255, 12, 36, 0, 0, 2, 0, 0, 0, 37, 2, 39, 0, 6);
+        Check(n.Width == 80 && n.Center == 6145 && n.Channel == 37, "wifi: ancho en 6 GHz");
+        n = Elements(6135, true, 255, 1, 108, 255, 9, 106, 1, 0, 0, 0, 0, 4, 47, 31);
+        Check(n.Width == 320 && n.Center == 6105 && n.Standard == "Wi-Fi 7 (be)", "wifi: 320 MHz y Wi-Fi 7");
+        Check(Elements(2412, false).Security == "Abierta" && Elements(2412, false).Standard == "Antiguo (b/g)" && Elements(5180, true, 48, 200, 1).Width == 20
+            && Elements(5180, true, 48, 3, 1, 0, 0).Security == "WPA2" && Elements(5180, true, 192, 3, 1, 155, 0).Width == 20 && Elements(5180, true, 48, 8, 1, 0, 0, 15, 172, 4, 255, 255).Security == "WPA2",
+            "wifi: no falla con datos cortados o absurdos");
+
+        var mine = Net("Mi casa", "a", -40, WifiBand.Ghz24, 1, 1, 20);
+        var all = new List<WifiNetwork> { mine, Net("Mi casa", "b", -45, WifiBand.Ghz24, 11, 11, 20), Net("x", "c", -50, WifiBand.Ghz24, 1, 1, 20), Net("y", "d", -80, WifiBand.Ghz24, 6, 6, 20) };
+        var advice = Wifi.Advise(all, mine, WifiBand.Ghz24);
+        Check(advice.Change && advice.Best == 11 && advice.Current == 1 && advice.Text.Contains("no lo pisa ninguna red") && advice.Text.Contains("lo pisa 1 red"), "wifi: recomienda el canal libre y no cuenta la red propia");
+        all.RemoveAt(2);
+        advice = Wifi.Advise(all, mine, WifiBand.Ghz24);
+        Check(!advice.Change && advice.Text.Contains("ya es bueno"), "wifi: no propone cambiar sin motivo");
+        Check(Wifi.Advise(all, null, WifiBand.Ghz24).Current == 0 && Wifi.Advise(new WifiNetwork[0], null, WifiBand.Ghz5).Best == 36, "wifi: recomienda sin estar conectado");
+        var wide = Net("z", "e", -50, WifiBand.Ghz5, 36, 42, 80);
+        Check(Wifi.Advise(new[] { wide }, null, WifiBand.Ghz5).Best == 149 && Wifi.Overlap(wide, 5240) == 1 && Wifi.Overlap(wide, 5260) == 0 && Wifi.Overlap(Net("", "f", -50, WifiBand.Ghz24, 3, 3, 20), 2412) == 0.5, "wifi: una red ancha ocupa varios canales");
+
+        var history = new SignalHistory();
+        var start = new DateTime(2026, 1, 1);
+        history.Add(start, all);
+        history.Add(start.AddMinutes(4), all);
+        history.Add(start.AddMinutes(6), all);
+        Check(history.Samples.Count == 2 && history.Samples[0].Signals["a"] == -40, "wifi: guarda solo los últimos cinco minutos");
+        var reading = Wifi.Read(false, CancellationToken.None);
+        Console.WriteLine("        wifi en este equipo: " + reading.Problem + ", " + reading.Networks.Count + " redes");
+        Check(reading.Problem != WifiProblem.Error && (reading.Problem != WifiProblem.None || reading.Adapter.Length > 0), "wifi: lee este equipo o explica por qué no");
+    }
+
     static void TestSelfUpdate(string sandbox)
     {
         const string Good = "https://github.com/oscaja/netto/releases/download/v1.2.3/";
@@ -404,7 +460,7 @@ static class Tests
             "revisión: resume cada apartado");
         string xaml = File.Exists(@"src\MainWindow.xaml") ? File.ReadAllText(@"src\MainWindow.xaml") : null;
         var cards = xaml == null ? new List<string>() : System.Text.RegularExpressions.Regex.Matches(xaml, "<Button[^>]* Tag=\"([^\"{]+)\"").Cast<System.Text.RegularExpressions.Match>().Select(m => m.Groups[1].Value).ToList();
-        Check(cards.Count == 11 && cards.All(c => xaml.Contains("Header=\"" + c + "\"")), "inicio de la app: cada botón lleva a una sección que existe");
+        Check(cards.Count == 12 && cards.All(c => xaml.Contains("Header=\"" + c + "\"")), "inicio de la app: cada botón lleva a una sección que existe");
         Check(xaml != null && ReviewCheck.List().All(c => xaml.Contains("Header=\"" + c.Section + "\"")), "revisión: cada apartado lleva a una sección que existe");
     }
 

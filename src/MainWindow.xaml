@@ -290,6 +290,7 @@
               <DockPanel>
                 <Button x:Name="HomeNetStart" DockPanel.Dock="Right" Content="{Binding Content, ElementName=NetStart}" Style="{StaticResource Primary}" Padding="16,8" Margin="16,0,0,0" VerticalAlignment="Center"/>
                 <Button x:Name="HomeNetRefresh" DockPanel.Dock="Right" Content="Volver a comprobar" Style="{StaticResource Link}" Margin="16,0,0,0" VerticalAlignment="Center" IsEnabled="{Binding IsEnabled, ElementName=RedRefresh}"/>
+                <Button Tag="Analizador wifi" DockPanel.Dock="Right" Content="Analizador wifi" Style="{StaticResource Link}" Margin="16,0,0,0" VerticalAlignment="Center"/>
                 <Button Tag="Red" DockPanel.Dock="Right" Content="Ver detalles" Style="{StaticResource Link}" Margin="16,0,0,0" VerticalAlignment="Center"/>
                 <TextBlock DockPanel.Dock="Left" Text="&#xE968;" Style="{StaticResource Icon}" FontSize="22" Foreground="#0F5C73" Margin="0,0,14,0"/>
                 <StackPanel VerticalAlignment="Center">
@@ -747,6 +748,81 @@
               </Border>
             </StackPanel>
           </ScrollViewer>
+        </DockPanel>
+      </TabItem>
+      <TabItem x:Name="WifTab" Header="Analizador wifi">
+        <DockPanel Margin="24,0,24,20">
+          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="Muestra las redes cercanas y qué canal conviene usar. Solo consulta: no cambia nada ni envía datos."/>
+          <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <Button x:Name="WifPause" DockPanel.Dock="Right" Content="Pausar" Style="{StaticResource Plain}"/>
+            <TextBlock x:Name="WifStatus" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0"/>
+          </DockPanel>
+          <Grid>
+            <Border x:Name="WifProblem" Visibility="Collapsed" VerticalAlignment="Top" Background="White" BorderBrush="#D5DBE1" BorderThickness="1" CornerRadius="6" Padding="20,16">
+              <StackPanel>
+                <TextBlock x:Name="WifProblemTitle" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                <TextBlock x:Name="WifProblemText" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                <Button x:Name="WifOpen" Style="{StaticResource Primary}" HorizontalAlignment="Left" Margin="0,14,0,0"/>
+              </StackPanel>
+            </Border>
+            <ScrollViewer x:Name="WifData" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Focusable="False">
+              <StackPanel Margin="0,0,8,0">
+                <Border Background="White" BorderBrush="#D5DBE1" BorderThickness="1" CornerRadius="6" Padding="16,12">
+                  <StackPanel>
+                    <TextBlock Text="Tu conexión" FontSize="12" Foreground="#55626F"/>
+                    <TextBlock x:Name="WifConnection" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    <ItemsControl x:Name="WifFacts" Focusable="False" Margin="0,8,0,0">
+                      <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate><DataTemplate>
+                        <StackPanel Width="172" Margin="0,0,8,6" ToolTip="{Binding Detail}">
+                          <TextBlock Text="{Binding Name}" FontSize="12" Foreground="#55626F"/>
+                          <TextBlock Text="{Binding Value}" FontSize="13" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                      </DataTemplate></ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </Border>
+                <Border Background="White" BorderBrush="#D5DBE1" BorderThickness="1" CornerRadius="6" Padding="16,12" Margin="0,12,0,0">
+                  <StackPanel>
+                    <DockPanel>
+                      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <RadioButton x:Name="WifBand24" Content="2,4 GHz" Margin="16,0,0,0" VerticalContentAlignment="Center"/>
+                        <RadioButton x:Name="WifBand5" Content="5 GHz" Margin="16,0,0,0" VerticalContentAlignment="Center"/>
+                        <RadioButton x:Name="WifBand6" Content="6 GHz" Margin="16,0,0,0" VerticalContentAlignment="Center"/>
+                      </StackPanel>
+                      <TextBlock Text="Canales" FontWeight="SemiBold"/>
+                    </DockPanel>
+                    <TextBlock x:Name="WifAdvice" TextWrapping="Wrap" Margin="0,6,0,6"/>
+                    <Border x:Name="WifChannels" AutomationProperties.Name="Gráfico de canales ocupados. Los datos están en la lista de redes."/>
+                  </StackPanel>
+                </Border>
+                <Border Background="White" BorderBrush="#D5DBE1" BorderThickness="1" CornerRadius="6" Padding="16,12" Margin="0,12,0,0">
+                  <StackPanel>
+                    <TextBlock Text="Evolución de la señal" FontWeight="SemiBold"/>
+                    <TextBlock Text="En dBm: cuanto más cerca de cero, mejor. Elige una red de la lista para seguirla." FontSize="12" Foreground="#55626F" TextWrapping="Wrap" Margin="0,2,0,6"/>
+                    <Border x:Name="WifSignal"/>
+                  </StackPanel>
+                </Border>
+                <TextBlock Text="Redes cercanas" FontWeight="SemiBold" Margin="0,16,0,6"/>
+                <ListView x:Name="WifList" Style="{StaticResource Grid}" SelectionMode="Single" AutomationProperties.Name="Redes cercanas">
+                  <ListView.View><GridView>
+                    <GridViewColumn Header="Nombre" Width="150"><GridViewColumn.CellTemplate><DataTemplate>
+                      <TextBlock Text="{Binding Name}" FontWeight="{Binding Weight}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
+                    </DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
+                    <GridViewColumn Header="Señal" Width="124"><GridViewColumn.CellTemplate><DataTemplate>
+                      <TextBlock Text="{Binding Signal}" Foreground="{Binding Color}" FontWeight="SemiBold"/>
+                    </DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
+                    <GridViewColumn Header="Canal" Width="48" DisplayMemberBinding="{Binding Channel}"/>
+                    <GridViewColumn Header="Ancho" Width="66" DisplayMemberBinding="{Binding Width}"/>
+                    <GridViewColumn Header="Banda" Width="62" DisplayMemberBinding="{Binding Band}"/>
+                    <GridViewColumn Header="Estándar" Width="90" DisplayMemberBinding="{Binding Standard}"/>
+                    <GridViewColumn Header="Seguridad" Width="96" DisplayMemberBinding="{Binding Security}"/>
+                    <GridViewColumn Header="BSSID" Width="122" DisplayMemberBinding="{Binding Bssid}"/>
+                  </GridView></ListView.View>
+                </ListView>
+              </StackPanel>
+            </ScrollViewer>
+          </Grid>
         </DockPanel>
       </TabItem>
       <TabItem x:Name="InsTab" Header="Instalar">

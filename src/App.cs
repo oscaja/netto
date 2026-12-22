@@ -102,6 +102,7 @@ namespace Netto
                 new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "perfmon.exe"), "/rel") { UseShellExecute = true });
             var network = new ChecksPage(Window, "Red", NetworkTest.Check, "La conexión funciona.", new ProcessStartInfo("ms-settings:network") { UseShellExecute = true });
             new HomeNetwork(Window, network, new NetworkSpeedPage(Window));
+            new WifiPage(Window);
             new HistoryPage(Window);
             new SpeedPage(Window);
             new ToolsPage(Window);
