@@ -41,7 +41,7 @@ namespace Netto
             tabs.Visibility = back.Visibility = atHome ? Visibility.Collapsed : Visibility.Visible;
         }
 
-        void Open(string section)
+        public void Open(string section)
         {
             var tab = tabs.Items.Cast<TabItem>().FirstOrDefault(t => (string)t.Header == section);
             if (tab == null) return;

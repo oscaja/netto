@@ -434,7 +434,7 @@ namespace Netto
                 {
                     if (Winget.FindExe() == null) throw new InvalidOperationException("Este equipo no tiene winget.");
                     int unreadable;
-                    int count = Winget.List(ct, out unreadable).Count;
+                    int count = Winget.List(ct, out unreadable).Count(u => !u.UnknownVersion);
                     return count == 0 ? Row("Al día", "Todas las que winget reconoce.", false)
                         : Row(count == 1 ? "1 pendiente" : count + " pendientes", "Las versiones nuevas suelen corregir errores y fallos de seguridad.", true);
                 } },

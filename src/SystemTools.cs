@@ -379,6 +379,7 @@ namespace Netto
                 new SystemTool { Name = "Administrador de dispositivos", Detail = "Controladores, y volver a la versión anterior de uno.", File = system + "devmgmt.msc" },
                 new SystemTool { Name = "Modo de energía", Detail = "Elige más rendimiento o más batería.", File = "ms-settings:powersleep" },
                 new SystemTool { Name = "Sensor de almacenamiento", Detail = "Limpieza automática de Windows.", File = "ms-settings:storagesense" },
+                new SystemTool { Name = "Actualizaciones de Microsoft Store", Detail = "Pone al día las aplicaciones de la tienda, que winget no actualiza aquí.", File = "ms-windows-store://downloadsandupdates" },
                 new SystemTool { Name = "Seguridad de Windows", Detail = "Antivirus y cortafuegos.", File = "windowsdefender:" },
                 new SystemTool { Name = "Diagnóstico de memoria", Detail = "Comprueba la RAM al reiniciar.", File = system + "mdsched.exe" }
             };

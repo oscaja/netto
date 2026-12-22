@@ -4,6 +4,8 @@
 
 Navaja suiza para mantener Windows 10 y 11, de código abierto y portable: un solo `.exe`, sin instalador ni configuración.
 
+**[Descargar la última versión](https://github.com/oscaja/netto/releases/latest)**
+
 ## Qué hace
 
 Al abrir Netto eliges qué quieres hacer, y dentro de cada sección tienes el menú completo. Sigue el orden recomendado para un mantenimiento completo:
@@ -25,12 +27,13 @@ Al abrir Netto eliges qué quieres hacer, y dentro de cada sección tienes el me
 |  | Acelerar | Diagnostica qué frena el equipo y permite apagar animaciones, transparencias y otras funciones |
 |  | Herramientas | Repara Windows, comprueba discos, restablece la red, crea puntos de restauración y más |
 | Cuando lo necesites | Red | Averigua si falla el equipo, el router, internet o el DNS, y mide la velocidad |
-|  | Instalar | Instala aplicaciones con winget, desde una lista propuesta o buscando |
+|  | Instalar | Instala aplicaciones con winget, desde una lista de más de 480 o buscando |
 |  | Cambio de PC | Guarda la lista de aplicaciones y los controladores antes de formatear, y los recupera después |
 |  | Equipo | Componentes, salud de los discos y batería |
 |  | Historial | Lo que Netto ha cambiado, en `Documentos\Netto\historial.txt` |
+|  | Actualizar Netto | Avisa de versiones nuevas y las instala si lo aceptas |
 
-Solo usan Internet Revisión, Windows y drivers (Windows Update), Aplicaciones, Instalar y Cambio de PC (winget), y Red (1.1.1.1 y la página de prueba de Microsoft). El test de velocidad usa los servidores públicos de [LibreSpeed](https://librespeed.org), solo al pulsar el botón, y gasta hasta unos 600 MB. Reparar Windows, en Herramientas, también puede descargar archivos.
+Al abrirse, Netto consulta en GitHub si hay una versión nueva. Por lo demás, solo usan Internet Revisión, Windows y drivers (Windows Update), Aplicaciones, Instalar y Cambio de PC (winget), y Red (1.1.1.1 y la página de prueba de Microsoft). El test de velocidad usa los servidores públicos de [LibreSpeed](https://librespeed.org), solo al pulsar el botón, y gasta hasta unos 600 MB. Reparar Windows, en Herramientas, también puede descargar archivos.
 
 ## Cómo evita borrar de más
 
@@ -57,6 +60,12 @@ Limpiar el registro libera muy poco espacio y no acelera el equipo, y Microsoft 
 - El historial de Firefox no se ofrece porque comparte archivo con los marcadores.
 - Inicio no muestra las tareas de Windows ni las aplicaciones de Microsoft Store.
 
+## Cómo se actualiza Netto
+
+- Consulta las [versiones publicadas](https://github.com/oscaja/netto/releases) en este repositorio y no envía datos tuyos. GitHub ve tu dirección IP, como en cualquier visita.
+- Nunca instala nada sin preguntar. Antes de sustituir el `.exe` comprueba que coincide con el `SHA256SUMS.txt` publicado. Eso detecta descargas dañadas, pero no sustituye a una firma digital.
+- Si algo falla, sigues con la versión que tenías.
+
 ## Compilar
 
 No hay que instalar nada: usa el compilador de C# incluido en Windows.
@@ -82,8 +91,14 @@ El programa queda en `dist\Netto.exe`. El código usa C# 5, la versión que admi
 - `src/Transfer.cs`: copia para cambiar de PC y mapa del disco.
 - `src/Extras.cs`: historial, aplicaciones preinstaladas, tareas y servicios, y red.
 - `src/NetworkSpeed.cs`: test de velocidad.
-- `src/App.cs`, `src/HomePages.cs`, `src/HealthPages.cs`, `src/TransferPages.cs`, `src/HistoryPage.cs`, `src/Pages.cs`, `src/InstallPage.cs`, `src/SystemPages.cs`, `src/ToolPages.cs`, `src/MainWindow.xaml`: interfaz.
+- `src/SelfUpdate.cs`: actualización del propio Netto.
+- `src/App.cs`, `src/HomePages.cs`, `src/HealthPages.cs`, `src/TransferPages.cs`, `src/HistoryPage.cs`, `src/SelfUpdatePage.cs`, `src/Pages.cs`, `src/InstallPage.cs`, `src/SystemPages.cs`, `src/ToolPages.cs`, `src/MainWindow.xaml`: interfaz.
 - `tests/Tests.cs`: pruebas, dentro de una carpeta temporal y una clave de registro propias.
+
+## Publicar una versión
+
+1. Cambia el número en `src/AssemblyInfo.cs` y escribe las novedades en `NOVEDADES.md`: es lo que verá quien actualice.
+2. Con los cambios en `main`, crea la etiqueta con el mismo número, por ejemplo `v0.8.0`. GitHub compila, prueba y publica el `.exe`.
 
 ## Notas
 

@@ -395,7 +395,7 @@ namespace Netto
                 else if (installing) { stop = true; search.IsEnabled = false; status.Text = "Se detendrá al acabar el programa actual…"; }
                 else await SearchAsync();
             };
-            mark.Click += (s, e) => { foreach (var row in rows.Where(r => !r.Update.Explicit)) row.Selected = true; };
+            mark.Click += (s, e) => { foreach (var row in rows.Where(r => !r.Update.OnlyByHand)) row.Selected = true; };
             install.Click += async (s, e) => await InstallAsync();
             window.Closing += (s, e) =>
             {
@@ -418,7 +418,7 @@ namespace Netto
             int count = rows.Count(r => r.Selected);
             install.IsEnabled = count > 0 && !installing;
             install.Content = count > 0 ? "Actualizar " + count : "Actualizar";
-            mark.IsEnabled = !installing && rows.Any(r => !r.Update.Explicit && !r.Done && !r.RetryIsUseless);
+            mark.IsEnabled = !installing && rows.Any(r => !r.Update.OnlyByHand && !r.Done && !r.RetryIsUseless);
             list.IsEnabled = !installing;
         }
 
