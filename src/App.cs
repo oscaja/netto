@@ -100,8 +100,8 @@ namespace Netto
             new ChecksPage(Window, "Sec", Security.Check, "Todo en orden.", new ProcessStartInfo("windowsdefender:") { UseShellExecute = true });
             new ChecksPage(Window, "Fal", () => Failures.Summarize(Failures.List()), "Nada grave ni repetido en los últimos " + Failures.Days + " días.",
                 new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "perfmon.exe"), "/rel") { UseShellExecute = true });
-            new ChecksPage(Window, "Red", NetworkTest.Check, "La conexión funciona.", new ProcessStartInfo("ms-settings:network") { UseShellExecute = true });
-            new NetworkSpeedPage(Window);
+            var network = new ChecksPage(Window, "Red", NetworkTest.Check, "La conexión funciona.", new ProcessStartInfo("ms-settings:network") { UseShellExecute = true });
+            new HomeNetwork(Window, network, new NetworkSpeedPage(Window));
             new HistoryPage(Window);
             new SpeedPage(Window);
             new ToolsPage(Window);

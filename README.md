@@ -26,14 +26,14 @@ Al abrir Netto eliges qué quieres hacer, y dentro de cada sección tienes el me
 | 4. Optimizar y reparar | Inicio | Activa o desactiva programas, tareas y servicios de otros fabricantes que arrancan con Windows |
 |  | Acelerar | Diagnostica qué frena el equipo y permite apagar animaciones, transparencias y otras funciones |
 |  | Herramientas | Repara Windows, comprueba discos, restablece la red, crea puntos de restauración y más |
-| Cuando lo necesites | Red | Averigua si falla el equipo, el router, internet o el DNS, y mide la velocidad |
+| Cuando lo necesites | Red | Averigua si falla el equipo, el router, internet o el DNS, y mide la velocidad. También en la pantalla principal |
 |  | Instalar | Instala aplicaciones con winget, desde una lista de más de 480 o buscando |
 |  | Cambio de PC | Guarda la lista de aplicaciones y los controladores antes de formatear, y los recupera después |
 |  | Equipo | Componentes, salud de los discos y batería |
 |  | Historial | Lo que Netto ha cambiado, en `Documentos\Netto\historial.txt` |
 |  | Actualizar Netto | Avisa de versiones nuevas y las instala si lo aceptas |
 
-Al abrirse, Netto consulta en GitHub si hay una versión nueva. Por lo demás, solo usan Internet Revisión, Windows y drivers (Windows Update), Aplicaciones, Instalar y Cambio de PC (winget), y Red (1.1.1.1 y la página de prueba de Microsoft). El test de velocidad usa los servidores públicos de [LibreSpeed](https://librespeed.org), solo al pulsar el botón, y gasta hasta unos 600 MB. Reparar Windows, en Herramientas, también puede descargar archivos.
+Al abrirse, Netto consulta en GitHub si hay una versión nueva y comprueba la red con 1.1.1.1 y la página de prueba de Microsoft. Por lo demás, solo usan Internet Revisión, Windows y drivers (Windows Update), Aplicaciones, Instalar y Cambio de PC (winget), y Red (1.1.1.1 y la página de prueba de Microsoft). El test de velocidad usa los servidores públicos de [LibreSpeed](https://librespeed.org), solo al pulsar el botón, y gasta hasta unos 600 MB. Reparar Windows, en Herramientas, también puede descargar archivos.
 
 ## Cómo evita borrar de más
 

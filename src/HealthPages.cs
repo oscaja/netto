@@ -92,6 +92,10 @@ namespace Netto
         readonly Button refresh;
         readonly Func<List<InfoRow>> read;
         readonly string good;
+        bool started;
+
+        /// <summary>Avisa de cada cambio: las filas, o null y el texto mientras comprueba o si falla.</summary>
+        public event Action<List<InfoRow>, string> Changed;
 
         public ChecksPage(Window window, string prefix, Func<List<InfoRow>> read, string good, ProcessStartInfo open)
         {
@@ -106,21 +110,30 @@ namespace Netto
                 try { using (Process.Start(open)) { } }
                 catch (Win32Exception ex) { status.Text = "No se ha podido abrir: " + ex.Message; }
             };
-            Lazy.OnFirstOpen(window, prefix + "Tab", async () => await LoadAsync());
+            Lazy.OnFirstOpen(window, prefix + "Tab", async () => { if (!started) await LoadAsync(); });
         }
 
-        async Task LoadAsync()
+        void Notify(List<InfoRow> rows)
         {
+            if (Changed != null) Changed(rows, status.Text);
+        }
+
+        public async Task LoadAsync()
+        {
+            if (!refresh.IsEnabled) return; // ya se está comprobando o midiendo
+            started = true;
             refresh.IsEnabled = false;
             status.Text = "Comprobando…";
+            Notify(null);
             try
             {
                 var rows = await Task.Run(read);
                 int warnings = rows.Count(r => r.Warning);
                 list.ItemsSource = rows;
                 status.Text = warnings == 0 ? good : warnings == 1 ? "1 punto que conviene revisar." : warnings + " puntos que conviene revisar.";
+                Notify(rows);
             }
-            catch (Exception ex) { list.ItemsSource = null; status.Text = "No se ha podido comprobar: " + ex.Message; }
+            catch (Exception ex) { list.ItemsSource = null; status.Text = "No se ha podido comprobar: " + ex.Message; Notify(null); }
             refresh.IsEnabled = true;
         }
     }
