@@ -3,16 +3,17 @@
 set -u
 P=io.github.oscaja.netto
 mkdir -p capturas
-fail() { echo "::error::$1"; adb logcat -d -b crash | head -12 | sed 's/^/::error::/'; exit 1; }
+seen() { dump | grep -oP '(?:text|content-desc)="\K[^"]+' | head -25 | tr '\n' '|'; }
+fail() { echo "::error::$1 Se ve: $(seen)"; shot fallo; adb shell dumpsys window | grep mCurrentFocus | sed 's/^/::error::/'; adb logcat -d -b crash | head -12 | sed 's/^/::error::/'; exit 1; }
 dump() { adb shell uiautomator dump /sdcard/v.xml > /dev/null 2>&1; adb exec-out cat /sdcard/v.xml; }
-sees() { for _ in $(seq 20); do dump | grep -qF "$1" && return 0; sleep 1; done; fail "No aparece «$1». Se ve: $(dump | grep -oP '(?<= text=")[^"]+' | head -20 | tr '\n' '|')"; }
+sees() { for _ in $(seq 20); do dump | grep -qF "$1" && return 0; sleep 1; done; fail "No aparece «$1»."; }
 tap() { # toca el primer elemento con ese texto exacto, bajando si hace falta
   for _ in $(seq 6); do
     local b; b=$(dump | grep -oP "text=\"\Q$1\E\"[^>]*bounds=\"\K[^\"]+" | head -1)
     if [ -n "$b" ]; then IFS='[],' read -r _ x1 y1 _ x2 y2 _ <<< "$b"; adb shell input tap $(((x1+x2)/2)) $(((y1+y2)/2)); sleep 2; return 0; fi
     adb shell input swipe 500 1500 500 700 300; sleep 1
   done
-  fail "No se puede tocar «$1»."
+  fail "No se puede tocar «$1» (línea ${BASH_LINENO[0]})."
 }
 shot() { adb exec-out screencap -p > "capturas/$1.png"; }
 back() { adb shell input keyevent BACK; sleep 1; }
@@ -44,6 +45,7 @@ tap "Papelera"; tap "Marcar todo"; tap "Recuperar"; sees "1 archivo recuperado."
 [ "$(adb shell 'ls /sdcard/Download/a.bin /sdcard/Documents/b.bin 2>/dev/null' | wc -l)" = 2 ] || fail "La papelera no ha devuelto el archivo."
 back; back
 tap "4. Batería y equipo"; tap "Batería"; sees "Temperatura"; shot bateria; back; tap "Equipo"; sees "Procesador"; back; back
+tap "Permisos"; sees "Ubicación precisa"; sees "Sin conceder"; shot permisos; back; adb shell input swipe 500 700 500 1500 300
 tap "Red y test de velocidad"; sees "Conclusión"; shot red
 echo "::notice::Red: $(dump | grep -oP '(?<= text=")[^"]+' | tr '\n' '|')"
 tap "Medir velocidad"; sleep 2
@@ -51,6 +53,18 @@ if dump | grep -qF "¿Medir con datos limitados?"; then tap "Medir"; fi
 sleep 35; shot velocidad
 echo "::notice::Velocidad: $(dump | grep -oP '(?<= text=")[^"]+' | head -12 | tr '\n' '|')"
 back
+tap "Analizador wifi"; sees "Netto necesita el permiso de ubicación"; shot wifi-permiso; back
+adb shell pm grant $P android.permission.ACCESS_COARSE_LOCATION; adb shell pm grant $P android.permission.ACCESS_FINE_LOCATION
+adb shell cmd location set-location-enabled false; sleep 4
+if dump | grep -qF 'text="Close"'; then tap "Close"; fi # aviso de Google al apagar la ubicación
+tap "Analizador wifi"; sees "Enciende la ubicación"; back
+adb shell cmd location set-location-enabled true; sleep 1
+tap "Analizador wifi"; sees "Tu conexión"; sees "dBm"; sleep 5; shot wifi
+echo "::notice::Wifi: $(dump | grep -oP '(?:text|content-desc)="\K[^"]+' | tr '\n' '|')"
+for _ in 1 2 3 4; do adb shell input swipe 500 1800 500 500 300; done; sleep 1; shot wifi-redes
+echo "::notice::Redes: $(dump | grep -oP '(?<= text=")[^"]+' | tr '\n' '|')"
+sleep 40; sees "dBm"; back
 adb shell cmd uimode night yes; sleep 3; sees "¿Qué quieres hacer?"; shot oscuro
+adb shell cmd uimode night no; adb shell am start -a android.settings.APPLICATION_DETAILS_SETTINGS -d package:$P > /dev/null; sleep 3; shot icono
 [ -z "$(adb logcat -d -b crash | grep $P)" ] || fail "Netto se ha cerrado."
 echo "::notice::Netto ha recorrido todas las secciones en Android $(adb shell getprop ro.build.version.release)."

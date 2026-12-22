@@ -45,6 +45,8 @@ object Pages {
             listOf("Uso de la batería" to Intent(Intent.ACTION_POWER_USAGE_SUMMARY), "Ahorro de batería" to Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS))) { a.device.battery() }
         "Equipo" -> InfoPage(a, name, "") { a.device.about() }
         "Red" -> NetworkPage(a)
+        "Analizador wifi" -> WifiPage(a)
+        "Permisos" -> PermissionsPage(a)
         "Historial" -> HistoryPage(a)
         else -> steps.firstOrNull { it.name == name }?.let { StepPage(a, it) }
     }
@@ -67,7 +69,8 @@ class HomePage(a: MainActivity) : Page(a, MainActivity.HOME) {
             a.open(s.sections.singleOrNull() ?: s.name)
         })
         add(ui.card(ui.column(ui.iconRow(ui.icon(R.drawable.ic_network, R.color.fillTeal, R.color.primary), ui.column(netTitle, netDetail, gap = 3)),
-            ui.button("Red y test de velocidad") { a.open("Red") }, gap = 12)))
+            ui.button("Red y test de velocidad") { a.open("Red") }, ui.button("Analizador wifi") { a.open("Analizador wifi") }, gap = 12)))
+        add(ui.button("Permisos") { a.open("Permisos") })
         add(ui.button("Historial") { a.open("Historial") })
         add(ui.hint("Netto ${version(a)} · Código abierto").apply { gravity = android.view.Gravity.CENTER; setPadding(0, ui.dp(8), 0, 0) })
         a.work(cancel, { Releases.latest() }, {}) { r -> if (r != null && Releases.compare(r.version, version(a)) > 0) {
@@ -121,6 +124,16 @@ open class InfoPage(a: MainActivity, title: String, private val note: String, pr
     }
 }
 
+/** Qué permisos hay, para qué sirven y cómo están. Cada uno se da en la sección que lo necesita, que explica los pasos. */
+class PermissionsPage(a: MainActivity) : InfoPage(a, "Permisos", "Ninguno es obligatorio: sin ellos solo deja de funcionar lo que se indica. Toca uno para ver los pasos. Para quitarlo, entra en los ajustes de Netto.",
+    listOf("Abrir ajustes de Netto" to Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${a.packageName}"))), {
+        fun row(name: String, on: Boolean, detail: String, page: String) = Info(name, if (on) "Concedido" else "Sin conceder", detail, page = page)
+        listOf(
+            row("Acceso a todos los archivos", a.device.canReadFiles(), "Mide y quita los archivos que elijas. Sin él no funcionan Limpieza, Archivos grandes, Duplicados, las carpetas de Almacenamiento ni Papelera.", "Limpieza"),
+            row("Acceso a datos de uso", a.device.canReadUsage(), "Dice cuánto ocupa cada aplicación y cuándo la usaste. Sin él no funciona Aplicaciones, y Revisión no dice cuáles no usas.", "Aplicaciones"),
+            row("Ubicación precisa", WifiScanner(a.applicationContext).permitted(), "Android la exige para ver las redes wifi cercanas, y debe estar encendida. Netto no lee tu posición. Sin ella no funciona Analizador wifi.", "Analizador wifi"))
+    })
+
 class ReviewPage(a: MainActivity) : InfoPage(a, "Revisión", "Solo mira, no cambia nada. Lo que necesita atención sale primero.", load = {
     val d = a.device
     val security = d.security()
@@ -157,7 +170,7 @@ class UpdatesPage(a: MainActivity) : Page(a, "Actualizaciones") {
             if (r == null) state.text = "Todavía no hay versiones de Android publicadas."
             else if (Releases.compare(r.version, version(a)) <= 0) state.text = "Tienes la última versión."
             else {
-                state.text = "Hay una versión nueva: ${r.version}\n\n${r.notes}"
+                state.text = "Hay una versión nueva: ${r.version}\n\n${r.notes.substringBefore("\n## ").trim()}"
                 get.visibility = View.VISIBLE
                 get.setOnClickListener { a.launch(Intent(Intent.ACTION_VIEW, Uri.parse(r.page))) }
             }

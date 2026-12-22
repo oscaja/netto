@@ -50,6 +50,8 @@ Windows 11 protege la lista de redes cercanas con el permiso de ubicación, porq
 
 El wifi tiene que estar encendido, aunque uses el cable. Sin este permiso solo deja de funcionar el analizador, y puedes quitarlo cuando termines.
 
+¿Buscas la de móvil? **[Netto para Android](android/README.md)**
+
 ## Qué hace
 
 Al abrir Netto eliges qué quieres hacer, y dentro de cada sección tienes el menú completo. Sigue el orden recomendado para un mantenimiento completo:
