@@ -1,3 +1,5 @@
+<img src="assets/logo.svg" width="96" alt="Logo de Netto">
+
 # Netto
 
 Navaja suiza para mantener Windows 10 y 11, de código abierto y portable: un solo `.exe`, sin instalador y sin archivos de configuración.

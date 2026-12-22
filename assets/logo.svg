@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Netto">
+  <defs><clipPath id="c"><rect width="256" height="256" rx="56"/></clipPath></defs>
+  <g clip-path="url(#c)">
+    <path fill="#0F5C73" d="M0 0H256V256H0Z"/>
+    <path fill="#23A0AE" d="M49 0H256V256H207Z"/>
+  </g>
+  <path fill="#FFF" d="M60 56H106L158 140V56H196V200H150L98 116V200H60Z"/>
+</svg>

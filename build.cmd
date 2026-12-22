@@ -10,7 +10,7 @@ set "OPTS=/nologo /optimize+ /warn:4 /warnaserror+ /codepage:65001 /r:System.Ser
 
 if /i "%~1"=="test" goto test
 
-"%FW%\csc.exe" %OPTS% /target:winexe /out:dist\Netto.exe /win32manifest:src\app.manifest ^
+"%FW%\csc.exe" %OPTS% /target:winexe /out:dist\Netto.exe /win32manifest:src\app.manifest /win32icon:assets\netto.ico ^
   /resource:src\MainWindow.xaml,MainWindow.xaml ^
   /r:"%FW%\WPF\PresentationFramework.dll" /r:"%FW%\WPF\PresentationCore.dll" /r:"%FW%\WPF\WindowsBase.dll" /r:System.Xaml.dll /r:System.Windows.Forms.dll ^
   src\App.cs src\Pages.cs src\InstallPage.cs src\SystemPages.cs src\ToolPages.cs src\WindowsUpdates.cs src\Core.cs src\Tools.cs src\Updates.cs src\Apps.cs src\SystemTools.cs src\RegistryCleaner.cs src\Catalog.cs src\AssemblyInfo.cs || exit /b 1

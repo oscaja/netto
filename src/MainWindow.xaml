@@ -159,6 +159,15 @@
       <DockPanel>
         <TextBlock x:Name="DiskText" DockPanel.Dock="Right" VerticalAlignment="Bottom" Foreground="#55626F"/>
         <StackPanel Orientation="Horizontal">
+          <!-- El mismo dibujo que assets/logo.svg -->
+          <Viewbox Width="32" Height="32" Margin="0,2,10,0" VerticalAlignment="Center">
+            <Canvas Width="256" Height="256">
+              <Canvas.Clip><RectangleGeometry Rect="0,0,256,256" RadiusX="56" RadiusY="56"/></Canvas.Clip>
+              <Path Fill="#0F5C73" Data="M0 0H256V256H0Z"/>
+              <Path Fill="#23A0AE" Data="M49 0H256V256H207Z"/>
+              <Path Fill="White" Data="M60 56H106L158 140V56H196V200H150L98 116V200H60Z"/>
+            </Canvas>
+          </Viewbox>
           <TextBlock Text="Netto" FontSize="26" FontWeight="SemiBold"/>
           <TextBlock x:Name="VersionText" Foreground="#55626F" VerticalAlignment="Bottom" Margin="10,0,0,5"/>
         </StackPanel>
