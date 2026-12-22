@@ -54,7 +54,8 @@ echo "::notice::Velocidad: $(dump | grep -oP '(?<= text=")[^"]+' | head -12 | tr
 back
 tap "Analizador wifi"; sees "Netto necesita el permiso de ubicación"; shot wifi-permiso; back
 adb shell pm grant $P android.permission.ACCESS_COARSE_LOCATION; adb shell pm grant $P android.permission.ACCESS_FINE_LOCATION
-adb shell cmd location set-location-enabled false; sleep 1
+adb shell cmd location set-location-enabled false; sleep 4
+if dump | grep -qF 'text="Close"'; then tap "Close"; fi # aviso de Google al apagar la ubicación
 tap "Analizador wifi"; sees "Enciende la ubicación"; back
 adb shell cmd location set-location-enabled true; sleep 1
 tap "Analizador wifi"; sees "Tu conexión"; sees "dBm"; sleep 5; shot wifi
