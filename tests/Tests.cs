@@ -404,7 +404,7 @@ static class Tests
             "revisión: resume cada apartado");
         string xaml = File.Exists(@"src\MainWindow.xaml") ? File.ReadAllText(@"src\MainWindow.xaml") : null;
         var cards = xaml == null ? new List<string>() : System.Text.RegularExpressions.Regex.Matches(xaml, "<Button[^>]* Tag=\"([^\"{]+)\"").Cast<System.Text.RegularExpressions.Match>().Select(m => m.Groups[1].Value).ToList();
-        Check(cards.Count == 10 && cards.All(c => xaml.Contains("Header=\"" + c + "\"")), "inicio de la app: cada botón lleva a una sección que existe");
+        Check(cards.Count == 11 && cards.All(c => xaml.Contains("Header=\"" + c + "\"")), "inicio de la app: cada botón lleva a una sección que existe");
         Check(xaml != null && ReviewCheck.List().All(c => xaml.Contains("Header=\"" + c.Section + "\"")), "revisión: cada apartado lleva a una sección que existe");
     }
 

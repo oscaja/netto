@@ -1,4 +1,1 @@
-- Netto avisa cuando hay una versión nueva y se actualiza solo si lo aceptas, en la sección Actualizar Netto.
-- Instalar propone 482 aplicaciones en 17 categorías, con filtro al escribir. Antes eran 42.
-- Aplicaciones muestra también los programas cuya versión instalada winget no reconoce. Esos se marcan a mano.
-- Herramientas tiene un acceso a las actualizaciones de Microsoft Store.
+- La pantalla principal muestra el estado de la red y permite hacer ahí el test de velocidad.

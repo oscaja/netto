@@ -1,5 +1,6 @@
 // Pantalla de inicio y test de velocidad.
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -52,8 +53,29 @@ namespace Netto
         }
     }
 
+    /// <summary>Estado de la red en la pantalla de inicio. Los números del test son los de la sección Red, enlazados en el XAML.</summary>
+    public class HomeNetwork
+    {
+        public HomeNetwork(Window window, ChecksPage checks, NetworkSpeedPage speed)
+        {
+            var title = (TextBlock)window.FindName("HomeNetTitle");
+            var detail = (TextBlock)window.FindName("HomeNetDetail");
+            var steps = (ItemsControl)window.FindName("HomeNetSteps");
+            checks.Changed += (rows, text) =>
+            {
+                title.Text = rows == null ? text : rows[0].Value; // la primera fila es la conclusión
+                detail.Text = rows == null ? "" : rows[0].Detail;
+                steps.ItemsSource = rows == null ? null : new List<InfoRow>(rows.Skip(1));
+            };
+            ((Button)window.FindName("HomeNetRefresh")).Click += async (s, e) => await checks.LoadAsync();
+            ((Button)window.FindName("HomeNetStart")).Click += async (s, e) => await speed.ToggleAsync();
+            window.ContentRendered += async (s, e) => await checks.LoadAsync();
+        }
+    }
+
     public class NetworkSpeedPage
     {
+        readonly FrameworkElement homeResults;
         readonly Button start, refresh;
         readonly TextBlock status, down, up, latency;
         CancellationTokenSource cancel;
@@ -66,8 +88,15 @@ namespace Netto
             down = (TextBlock)window.FindName("NetDown");
             up = (TextBlock)window.FindName("NetUp");
             latency = (TextBlock)window.FindName("NetLatency");
-            start.Click += async (s, e) => { if (cancel != null) cancel.Cancel(); else await RunAsync(); };
+            homeResults = (FrameworkElement)window.FindName("HomeNetResults");
+            start.Click += async (s, e) => await ToggleAsync();
             window.Closing += (s, e) => { if (cancel != null) cancel.Cancel(); };
+        }
+
+        /// <summary>Empieza a medir o, si ya está midiendo, se detiene.</summary>
+        public async Task ToggleAsync()
+        {
+            if (cancel != null) cancel.Cancel(); else await RunAsync();
         }
 
         async Task RunAsync()
@@ -77,6 +106,7 @@ namespace Netto
             cancel = new CancellationTokenSource();
             var token = cancel.Token;
             start.Content = "Detener";
+            homeResults.Visibility = Visibility.Visible;
             refresh.IsEnabled = false;
             down.Text = up.Text = latency.Text = "–";
             try
