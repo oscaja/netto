@@ -98,7 +98,7 @@ El programa queda en `dist\Netto.exe`. El código usa C# 5, la versión que admi
 ## Publicar una versión
 
 1. Cambia el número en `src/AssemblyInfo.cs` y escribe las novedades en `NOVEDADES.md`: es lo que verá quien actualice.
-2. Con los cambios en `main`, crea la etiqueta con el mismo número, por ejemplo `v0.8.0`. GitHub compila, prueba y publica el `.exe`.
+2. Pasa los cambios a `main`. GitHub compila, prueba y, si ese número no está publicado, crea la etiqueta y publica el `.exe`.
 
 ## Notas
 
