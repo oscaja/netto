@@ -1,0 +1,56 @@
+#!/bin/bash
+# Abre Netto en un Android virtual y recorre sus secciones. Falla si se cierra o si falta algo esencial.
+set -u
+P=io.github.oscaja.netto
+mkdir -p capturas
+fail() { echo "::error::$1"; adb logcat -d -b crash | head -12 | sed 's/^/::error::/'; exit 1; }
+dump() { adb shell uiautomator dump /sdcard/v.xml > /dev/null 2>&1; adb exec-out cat /sdcard/v.xml; }
+sees() { for _ in $(seq 20); do dump | grep -qF "$1" && return 0; sleep 1; done; fail "No aparece «$1». Se ve: $(dump | grep -oP '(?<= text=")[^"]+' | head -20 | tr '\n' '|')"; }
+tap() { # toca el primer elemento con ese texto exacto, bajando si hace falta
+  for _ in $(seq 6); do
+    local b; b=$(dump | grep -oP "text=\"\Q$1\E\"[^>]*bounds=\"\K[^\"]+" | head -1)
+    if [ -n "$b" ]; then IFS='[],' read -r _ x1 y1 _ x2 y2 _ <<< "$b"; adb shell input tap $(((x1+x2)/2)) $(((y1+y2)/2)); sleep 2; return 0; fi
+    adb shell input swipe 500 1500 500 700 300; sleep 1
+  done
+  fail "No se puede tocar «$1»."
+}
+shot() { adb exec-out screencap -p > "capturas/$1.png"; }
+back() { adb shell input keyevent BACK; sleep 1; }
+
+adb install -r "$1" || fail "No se instala."
+adb shell mkdir -p /sdcard/Download /sdcard/Documents
+adb shell 'head -c 120000000 /dev/zero > /sdcard/Download/grande.bin; head -c 300000 /dev/urandom > /sdcard/Download/a.bin; cp /sdcard/Download/a.bin /sdcard/Documents/b.bin; echo x > /sdcard/Download/viejo.tmp; touch -d "2020-01-01 00:00:00" /sdcard/Download/viejo.tmp'
+adb shell am start -W -n $P/.MainActivity
+sees "¿Qué quieres hacer?"; sleep 8; shot inicio
+tap "3. Limpiar"; tap "Limpieza"; sees "Netto necesita acceso a tus archivos"; shot permiso
+adb shell appops set --uid $P MANAGE_EXTERNAL_STORAGE allow
+adb shell appops set $P GET_USAGE_STATS allow
+adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity; sees "¿Qué quieres hacer?"
+tap "1. Revisar"; tap "Revisión"; sees "Espacio libre"; shot revision; back
+tap "Seguridad"; sees "Parche de seguridad"; shot seguridad; back; back
+tap "3. Limpiar"; tap "Limpieza"; sees "Seleccionado:"; shot limpieza
+tap "Limpiar"; sees "¿Borrar 1 archivo?"; tap "Cancelar"
+adb shell ls /sdcard/Download/viejo.tmp > /dev/null || fail "Cancelar ha borrado."
+tap "Limpiar"; tap "Borrar"; sees "1 archivo borrado"
+adb shell ls /sdcard/Download/viejo.tmp > /dev/null 2>&1 && fail "No se ha borrado el temporal."
+back
+tap "Archivos grandes"; sees "grande.bin"; shot grandes; back
+tap "Duplicados"; sees "Grupo 1: 2 copias"; tap "Elegir las copias más nuevas"; tap "Mover a la papelera"; tap "Mover"; sees "en la papelera de Netto"; shot duplicados
+[ "$(adb shell 'ls /sdcard/Download/a.bin /sdcard/Documents/b.bin 2>/dev/null' | wc -l)" = 1 ] || fail "No queda exactamente una copia."
+back
+tap "Almacenamiento"; sees "Download"; shot almacenamiento; back
+tap "Aplicaciones"; sees "Toca una aplicación"; sleep 3; shot aplicaciones; back
+tap "Papelera"; tap "Marcar todo"; tap "Recuperar"; sees "1 archivo recuperado."; shot papelera
+[ "$(adb shell 'ls /sdcard/Download/a.bin /sdcard/Documents/b.bin 2>/dev/null' | wc -l)" = 2 ] || fail "La papelera no ha devuelto el archivo."
+back; back
+tap "4. Batería y equipo"; tap "Batería"; sees "Temperatura"; shot bateria; back; tap "Equipo"; sees "Procesador"; back; back
+tap "Red y test de velocidad"; sees "Conclusión"; shot red
+echo "::notice::Red: $(dump | grep -oP '(?<= text=")[^"]+' | tr '\n' '|')"
+tap "Medir velocidad"; sleep 2
+if dump | grep -qF "¿Medir con datos limitados?"; then tap "Medir"; fi
+sleep 35; shot velocidad
+echo "::notice::Velocidad: $(dump | grep -oP '(?<= text=")[^"]+' | head -12 | tr '\n' '|')"
+back
+adb shell cmd uimode night yes; sleep 3; sees "¿Qué quieres hacer?"; shot oscuro
+[ -z "$(adb logcat -d -b crash | grep $P)" ] || fail "Netto se ha cerrado."
+echo "::notice::Netto ha recorrido todas las secciones en Android $(adb shell getprop ro.build.version.release)."
