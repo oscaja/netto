@@ -13,7 +13,13 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - run: .\build.cmd test
+      - name: Pruebas
+        run: |
+          .\build.cmd test 2>&1 | Tee-Object -Variable salida
+          if ($LASTEXITCODE) {
+            $salida | Where-Object { "$_" -match 'error|FALLO|Exception|^\s+(at|en) ' } | Select-Object -First 9 | ForEach-Object { "::error::$_" }
+            exit 1
+          }
         env:
           NETTO_TEST_RECYCLE: "1"
       - run: .\build.cmd

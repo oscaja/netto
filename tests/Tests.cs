@@ -16,9 +16,7 @@ static class Tests
     static void Check(bool ok, string name)
     {
         Console.WriteLine((ok ? "  ok    " : "  FALLO ") + name);
-        if (ok) return;
-        failures++;
-        if (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") != null) Console.WriteLine("::error::" + name); // se ve en el resumen de GitHub
+        if (!ok) failures++;
     }
 
     static string Make(string path, int ageDays)
