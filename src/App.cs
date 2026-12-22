@@ -95,6 +95,9 @@ namespace Netto
             new UpdatesPage(Window);
             new InstallPage(Window);
             new RegistryPage(Window, admin);
+            new SpeedPage(Window);
+            new ToolsPage(Window);
+            new ComputerPage(Window);
             new WindowsPage(Window, admin, RestartAsAdmin);
             UpdateDisk();
         }

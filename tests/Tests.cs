@@ -114,6 +114,7 @@ static class Tests
             TestWingetErrors();
             TestInstall();
             TestRegistry(sandbox);
+            TestSystemTools();
             if (Environment.GetEnvironmentVariable("NETTO_TEST_RECYCLE") == "1")
             {
                 string trash = Make(Path.Combine(sandbox, "netto-prueba-papelera.txt"), 0);
@@ -285,6 +286,37 @@ static class Tests
                 "registro: la copia restaura todo exactamente igual");
         }
         finally { Registry.CurrentUser.DeleteSubKeyTree(basePath, false); }
+    }
+
+    static void TestSystemTools()
+    {
+        string path = @"Software\NettoTest-" + Guid.NewGuid().ToString("N");
+        try
+        {
+            var tweak = Tweak.FromRegistry("t", "", path, "a", "b");
+            bool missing = tweak.Read();
+            tweak.Write(false);
+            bool off = tweak.Read();
+            using (var k = Registry.CurrentUser.OpenSubKey(path, true)) k.SetValue("b", 1);
+            bool partial = tweak.Read();
+            tweak.Write(true);
+            Check(missing && !off && partial && tweak.Read(), "ajustes: se apagan y se vuelven a encender");
+        }
+        finally { Registry.CurrentUser.DeleteSubKeyTree(path, false); }
+
+        Check(!Computer.StartupAdvice(8).Warning && Computer.StartupAdvice(9).Warning && Computer.SpaceAdvice(14, 100).Warning && !Computer.SpaceAdvice(15, 100).Warning
+            && Computer.MemoryAdvice(85, 1).Warning && Computer.UptimeAdvice(TimeSpan.FromDays(7)).Warning && !Computer.UptimeAdvice(TimeSpan.FromDays(6)).Warning,
+            "diagnóstico: avisa solo cuando toca");
+        Check(Computer.Uptime(TimeSpan.FromHours(25)) == "1 día" && Computer.Uptime(TimeSpan.FromMinutes(61)) == "1 h 1 min", "diagnóstico: tiempo encendido");
+        var info = Computer.Describe();
+        // El modelo queda fuera: el nombre del equipo puede coincidir con él (por ejemplo, SURFACE).
+        string report = Computer.Report(info.Where(r => r.Name != "Equipo"));
+        Check(info.Any(r => r.Name == "Windows") && info.Any(r => r.Name == "Procesador")
+            && report.IndexOf(Environment.MachineName, StringComparison.OrdinalIgnoreCase) < 0, "equipo: lee los datos y no incluye el nombre del equipo");
+        var tools = SystemTool.Maintenance();
+        Check(tools.All(t => t.StartInfo().UseShellExecute && (t.StartInfo().Verb == "runas") == t.Admin && t.StartInfo().FileName.EndsWith("cmd.exe")),
+            "herramientas: piden administrador solo cuando hace falta");
+        Check(SystemTool.Shortcuts().Where(t => t.File.Contains(":\\")).All(t => File.Exists(t.File)), "herramientas: los accesos directos existen");
     }
 
     static string Dump(string path)

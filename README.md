@@ -1,12 +1,13 @@
 # Netto
 
-Limpiador para Windows 10 y 11, de código abierto y portable: un solo `.exe`, sin instalador y sin archivos de configuración.
+Navaja suiza para mantener Windows 10 y 11, de código abierto y portable: un solo `.exe`, sin instalador y sin archivos de configuración.
 
 ## Qué hace
 
 | Sección | Función |
 | --- | --- |
 | Limpieza | Temporales, informes de errores, caché, historial y cookies de navegadores, papelera, descargas de Windows Update |
+| Acelerar | Diagnostica qué frena el equipo y permite apagar animaciones, transparencias y otras funciones |
 | Archivos grandes | Localiza archivos de más de 100 MB |
 | Duplicados | Encuentra archivos con contenido idéntico |
 | Registro | Borra entradas que apuntan a archivos que ya no existen, con copia previa y restauración |
@@ -15,8 +16,10 @@ Limpiador para Windows 10 y 11, de código abierto y portable: un solo `.exe`, s
 | Instalar | Instala aplicaciones con winget, desde una lista propuesta o buscando |
 | Actualizar | Busca e instala versiones nuevas con winget |
 | Windows y drivers | Instala actualizaciones y controladores desde Windows Update |
+| Herramientas | Repara Windows, comprueba discos, restablece la red, crea puntos de restauración y más |
+| Equipo | Componentes, salud de los discos y batería |
 
-Solo usan Internet Instalar, Actualizar (winget) y Windows y drivers (Windows Update).
+Solo usan Internet Instalar, Actualizar (winget) y Windows y drivers (Windows Update). Reparar Windows, en Herramientas, también puede descargar archivos.
 
 ## Cómo evita borrar de más
 
@@ -38,6 +41,7 @@ Limpiar el registro libera muy poco espacio y no acelera el equipo, y Microsoft 
 
 ## Qué no hace
 
+- **Limpiar la memoria RAM o desactivar servicios.** Windows ya gestiona la memoria, y vaciarla obliga a volver a leer del disco. Desactivar servicios sin saber cuáles suele causar fallos.
 - **Borrado seguro de discos y extensiones del navegador.** Sin implementar.
 - El historial de Firefox no se ofrece porque comparte archivo con los marcadores.
 - Inicio no muestra tareas programadas ni aplicaciones de Microsoft Store.
@@ -62,7 +66,8 @@ El programa queda en `dist\Netto.exe`. El código usa C# 5, la versión que admi
 - `src/Updates.cs`: consulta, instalación y actualización con winget.
 - `src/RegistryCleaner.cs`: limpieza del registro, copia y restauración.
 - `src/WindowsUpdates.cs`: Windows Update y controladores.
-- `src/App.cs`, `src/Pages.cs`, `src/InstallPage.cs`, `src/SystemPages.cs`, `src/MainWindow.xaml`: interfaz.
+- `src/SystemTools.cs`: diagnóstico, ajustes, herramientas y datos del equipo.
+- `src/App.cs`, `src/Pages.cs`, `src/InstallPage.cs`, `src/SystemPages.cs`, `src/ToolPages.cs`, `src/MainWindow.xaml`: interfaz.
 - `tests/Tests.cs`: pruebas, dentro de una carpeta temporal y una clave de registro propias.
 
 ## Notas

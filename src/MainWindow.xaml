@@ -73,7 +73,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="TabItem">
-            <Border x:Name="B" Padding="16,10" Margin="12,0,0,2" CornerRadius="5" Background="Transparent" MinWidth="156">
+            <Border x:Name="B" Padding="16,8" Margin="12,0,0,2" CornerRadius="5" Background="Transparent" MinWidth="156">
               <TextBlock x:Name="T" Text="{TemplateBinding Header}"/>
             </Border>
             <ControlTemplate.Triggers>
@@ -88,6 +88,53 @@
         </Setter.Value>
       </Setter>
     </Style>
+    <Style TargetType="TabControl">
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TabControl">
+            <DockPanel>
+              <ScrollViewer DockPanel.Dock="Left" VerticalScrollBarVisibility="Auto" Focusable="False">
+                <StackPanel IsItemsHost="True" Margin="0,0,0,12" KeyboardNavigation.TabIndex="1"/>
+              </ScrollViewer>
+              <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent"/>
+            </DockPanel>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <DataTemplate x:Key="TweakRow">
+      <Border BorderBrush="#E3E7EB" BorderThickness="0,0,0,1" Padding="16,10">
+        <CheckBox IsChecked="{Binding Enabled}" VerticalContentAlignment="Center" AutomationProperties.Name="{Binding Name}">
+          <StackPanel Margin="8,0,0,0">
+            <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+            <TextBlock Text="{Binding Detail}" FontSize="12" Foreground="#55626F" TextWrapping="Wrap"/>
+          </StackPanel>
+        </CheckBox>
+      </Border>
+    </DataTemplate>
+    <DataTemplate x:Key="CheckInfoRow">
+      <Border BorderBrush="#E3E7EB" BorderThickness="0,0,0,1" Padding="16,10">
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Right" Text="{Binding Value}" FontWeight="{Binding Weight}" Margin="16,0,0,0" VerticalAlignment="Center"/>
+          <StackPanel>
+            <TextBlock Text="{Binding Name}" FontWeight="{Binding Weight}"/>
+            <TextBlock Text="{Binding Detail}" FontSize="12" Foreground="#55626F" TextWrapping="Wrap"/>
+          </StackPanel>
+        </DockPanel>
+      </Border>
+    </DataTemplate>
+    <DataTemplate x:Key="ToolRow">
+      <Border BorderBrush="#E3E7EB" BorderThickness="0,0,0,1" Padding="16,8">
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Content="{Binding Action}" Tag="{Binding}" Style="{StaticResource Plain}" Padding="14,6" MinWidth="88" Margin="16,0,0,0"
+                  VerticalAlignment="Center" AutomationProperties.Name="{Binding Name}"/>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+            <TextBlock Text="{Binding Detail}" FontSize="12" Foreground="#55626F" TextWrapping="Wrap"/>
+          </StackPanel>
+        </DockPanel>
+      </Border>
+    </DataTemplate>
     <Style x:Key="Hint" TargetType="TextBlock">
       <Setter Property="Foreground" Value="#55626F"/>
       <Setter Property="TextWrapping" Value="Wrap"/>
@@ -151,6 +198,27 @@
         </Border>
       </StackPanel>
     </ScrollViewer>
+        </DockPanel>
+      </TabItem>
+      <TabItem x:Name="SpdTab" Header="Acelerar">
+        <DockPanel Margin="24,0,24,20">
+          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="Qué puede estar frenando el equipo y ajustes que puedes apagar para aligerarlo. Todo se puede volver a activar."/>
+          <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <Button x:Name="SpdRefresh" DockPanel.Dock="Right" Content="Volver a analizar" Style="{StaticResource Plain}"/>
+            <TextBlock x:Name="SpdStatus" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0" AutomationProperties.LiveSetting="Polite"/>
+          </DockPanel>
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,0,8,0">
+              <TextBlock Text="Diagnóstico" Foreground="#55626F" Margin="0,0,0,6"/>
+              <Border Background="White" BorderBrush="#D5DBE1" BorderThickness="1" CornerRadius="6">
+                <ItemsControl x:Name="SpdChecks" Focusable="False" ItemTemplate="{StaticResource CheckInfoRow}"/>
+              </Border>
+              <TextBlock Text="Funciones de Windows (desmarca las que no quieras)" Foreground="#55626F" Margin="0,18,0,6"/>
+              <Border Background="White" BorderBrush="#D5DBE1" BorderThickness="1" CornerRadius="6">
+                <ItemsControl x:Name="SpdTweaks" Focusable="False" ItemTemplate="{StaticResource TweakRow}"/>
+              </Border>
+            </StackPanel>
+          </ScrollViewer>
         </DockPanel>
       </TabItem>
       <TabItem Header="Archivos grandes">
@@ -350,6 +418,49 @@
               </DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
               <GridViewColumn Header="Estado" Width="180"><GridViewColumn.CellTemplate><DataTemplate>
                 <TextBlock Text="{Binding State}" TextWrapping="Wrap"/>
+              </DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
+            </GridView></ListView.View>
+          </ListView>
+        </DockPanel>
+      </TabItem>
+      <TabItem x:Name="TooTab" Header="Herramientas">
+        <DockPanel Margin="24,0,24,20">
+          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="Reparación y mantenimiento con las utilidades del propio Windows. Antes de ejecutar nada verás la orden exacta."/>
+          <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <TextBlock x:Name="TooStatus" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0" AutomationProperties.LiveSetting="Polite"/>
+          </DockPanel>
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,0,8,0">
+              <TextBlock Text="Reparar y mantener" Foreground="#55626F" Margin="0,0,0,6"/>
+              <Border Background="White" BorderBrush="#D5DBE1" BorderThickness="1" CornerRadius="6">
+                <ItemsControl x:Name="TooMaintenance" Focusable="False" ItemTemplate="{StaticResource ToolRow}"/>
+              </Border>
+              <TextBlock Text="Accesos directos a Windows" Foreground="#55626F" Margin="0,18,0,6"/>
+              <Border Background="White" BorderBrush="#D5DBE1" BorderThickness="1" CornerRadius="6">
+                <ItemsControl x:Name="TooShortcuts" Focusable="False" ItemTemplate="{StaticResource ToolRow}"/>
+              </Border>
+            </StackPanel>
+          </ScrollViewer>
+        </DockPanel>
+      </TabItem>
+      <TabItem x:Name="PcTab" Header="Equipo">
+        <DockPanel Margin="24,0,24,20">
+          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="Componentes, discos y batería. Puedes copiar el informe para pedir ayuda."/>
+          <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <Button x:Name="PcCopy" DockPanel.Dock="Right" Content="Copiar informe" Style="{StaticResource Primary}" IsEnabled="False"/>
+            <Button x:Name="PcRefresh" DockPanel.Dock="Right" Content="Actualizar datos" Style="{StaticResource Plain}" Margin="0,0,10,0"/>
+            <TextBlock x:Name="PcStatus" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0" AutomationProperties.LiveSetting="Polite"/>
+          </DockPanel>
+          <ListView x:Name="PcList" Style="{StaticResource Grid}">
+            <ListView.GroupStyle><GroupStyle><GroupStyle.HeaderTemplate><DataTemplate>
+              <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="6,10,0,4"/>
+            </DataTemplate></GroupStyle.HeaderTemplate></GroupStyle></ListView.GroupStyle>
+            <ListView.View><GridView>
+              <GridViewColumn Header="Dato" Width="230"><GridViewColumn.CellTemplate><DataTemplate>
+                <TextBlock Text="{Binding Name}" FontWeight="{Binding Weight}" TextWrapping="Wrap"/>
+              </DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
+              <GridViewColumn Header="Valor" Width="480"><GridViewColumn.CellTemplate><DataTemplate>
+                <TextBlock Text="{Binding Detail}" FontWeight="{Binding Weight}" TextWrapping="Wrap"/>
               </DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
             </GridView></ListView.View>
           </ListView>
