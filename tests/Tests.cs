@@ -111,6 +111,7 @@ static class Tests
 
             TestDuplicates(Path.Combine(sandbox, "dups"));
             TestCommands();
+            TestRunningApp(sandbox);
             TestWinget();
             TestWingetErrors();
             TestInstall();
@@ -408,6 +409,20 @@ static class Tests
         try { new DiskMap().Scan(map, new CancellationToken(true)); } catch (OperationCanceledException) { cancelled = true; }
         try { new DiskMap().Scan(Path.Combine(root, "no-existe"), CancellationToken.None); } catch (UnauthorizedAccessException) { missing = true; }
         Check(cancelled && missing, "mapa: se cancela y avisa si no puede leer");
+    }
+
+    static void TestRunningApp(string sandbox)
+    {
+        Check(Catalog.Create().Where(c => c.BlockingProcesses.Length > 0).All(c => c.AppName.Length > 2 && c.Name.EndsWith(" de " + c.AppName)), "programa abierto: cada navegador tiene su nombre");
+        // Copia con nombre único: así no se cierra ningún programa del equipo.
+        string name = "netto-prueba-" + Guid.NewGuid().ToString("N");
+        string exe = Path.Combine(sandbox, name + ".exe");
+        File.Copy(Path.Combine(Environment.SystemDirectory, "ping.exe"), exe);
+        using (var p = Process.Start(new ProcessStartInfo(exe, "-n 60 127.0.0.1") { UseShellExecute = false, CreateNoWindow = true }))
+        {
+            bool open = RunningApp.IsOpen(name), closed = RunningApp.Close(name, 5);
+            Check(open && closed && p.WaitForExit(2000) && !RunningApp.IsOpen(name), "programa abierto: termina lo que queda en segundo plano");
+        }
     }
 
     static string Dump(string path)

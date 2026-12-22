@@ -10,6 +10,83 @@ using Microsoft.Win32;
 
 namespace Netto
 {
+    /// <summary>Programas abiertos que impiden limpiar sus archivos.</summary>
+    public static class RunningApp
+    {
+        delegate bool EnumWindowsProc(IntPtr window, IntPtr param);
+        [DllImport("user32.dll")]
+        static extern bool EnumWindows(EnumWindowsProc callback, IntPtr param);
+        [DllImport("user32.dll")]
+        static extern uint GetWindowThreadProcessId(IntPtr window, out int process);
+        [DllImport("user32.dll")]
+        static extern bool IsWindowVisible(IntPtr window);
+        [DllImport("user32.dll")]
+        static extern IntPtr GetWindow(IntPtr window, uint relation);
+        [DllImport("user32.dll", SetLastError = true)]
+        static extern bool PostMessageW(IntPtr window, uint message, IntPtr w, IntPtr l);
+
+        const uint CloseMessage = 0x0010, Owner = 4; // WM_CLOSE, GW_OWNER
+
+        public static bool IsOpen(string process) { return Ids(process, false).Count > 0; }
+
+        static HashSet<int> Ids(string process, bool thisSession)
+        {
+            var ids = new HashSet<int>();
+            int session;
+            using (var me = System.Diagnostics.Process.GetCurrentProcess()) session = me.SessionId;
+            foreach (var p in System.Diagnostics.Process.GetProcessesByName(process))
+                using (p)
+                {
+                    try { if (!thisSession || p.SessionId == session) ids.Add(p.Id); }
+                    catch (InvalidOperationException) { } // ha terminado mientras se leía
+                }
+            return ids;
+        }
+
+        static List<IntPtr> Windows(string process)
+        {
+            var ids = Ids(process, true);
+            var windows = new List<IntPtr>();
+            EnumWindows((w, x) =>
+            {
+                int id;
+                GetWindowThreadProcessId(w, out id);
+                if (ids.Contains(id) && IsWindowVisible(w) && GetWindow(w, Owner) == IntPtr.Zero) windows.Add(w);
+                return true;
+            }, IntPtr.Zero);
+            return windows;
+        }
+
+        static bool WaitUntil(Func<bool> done, int seconds)
+        {
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            while (!done())
+            {
+                if (clock.Elapsed.TotalSeconds >= seconds) return false;
+                Thread.Sleep(200);
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Pide a sus ventanas que se cierren, como al pulsar la X. Si alguna sigue abierta no se fuerza: puede estar
+        /// preguntando algo. Sin ventanas, termina lo que quede en segundo plano. Devuelve si ha quedado cerrado.
+        /// </summary>
+        public static bool Close(string process, int seconds)
+        {
+            foreach (var w in Windows(process)) PostMessageW(w, CloseMessage, IntPtr.Zero, IntPtr.Zero);
+            if (!WaitUntil(() => Windows(process).Count == 0, seconds)) return false;
+            if (WaitUntil(() => !IsOpen(process), 5)) return true;
+            if (Windows(process).Count > 0) return false; // se ha vuelto a abrir
+            foreach (int id in Ids(process, true))
+                try { using (var p = System.Diagnostics.Process.GetProcessById(id)) if (p.ProcessName.Equals(process, StringComparison.OrdinalIgnoreCase)) p.Kill(); }
+                catch (ArgumentException) { } // ya ha terminado
+                catch (InvalidOperationException) { }
+                catch (System.ComponentModel.Win32Exception) { }
+            return WaitUntil(() => !IsOpen(process), 5);
+        }
+    }
+
     public static class UserFiles
     {
         // Archivos que solo están en la nube (OneDrive y similares): abrirlos los descargaría.

@@ -41,6 +41,8 @@ namespace Netto
         public bool IsRecycleBin;
         /// <summary>Si alguno de estos procesos está abierto, la categoría se omite.</summary>
         public string[] BlockingProcesses = new string[0];
+        /// <summary>Nombre del programa al que pertenecen esos procesos.</summary>
+        public string AppName;
         /// <summary>Servicio que se detiene durante la limpieza y se vuelve a iniciar después.</summary>
         public string ServiceToPause;
         public List<CleanRule> Rules = new List<CleanRule>();
@@ -249,9 +251,7 @@ namespace Netto
 
             foreach (string name in category.BlockingProcesses)
             {
-                var running = Process.GetProcessesByName(name);
-                foreach (var p in running) p.Dispose();
-                if (running.Length > 0)
+                if (RunningApp.IsOpen(name))
                 {
                     result.Blocked = "Omitido: el navegador está abierto o en segundo plano. Ciérralo del todo y repite.";
                     return result;

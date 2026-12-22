@@ -104,7 +104,7 @@ namespace Netto
             return list;
         }
 
-        const string CacheNote = "No toca contraseñas, historial ni sesiones. Cierra antes el navegador.";
+        const string CacheNote = "No toca contraseñas, historial ni sesiones. El navegador tiene que estar cerrado.";
         const string HistoryNote = "Borra las páginas visitadas y la lista de descargas, no los archivos descargados.";
         const string CookiesNote = "Cerrará tu sesión en las páginas web.";
 
@@ -113,7 +113,8 @@ namespace Netto
             return new Category
             {
                 Id = id, Name = name, SelectedByDefault = selected,
-                BlockingProcesses = new[] { process }, Description = note
+                // "Caché de Edge" pertenece a Edge
+                AppName = name.Substring(name.LastIndexOf(" de ") + 4), BlockingProcesses = new[] { process }, Description = note
             };
         }
 

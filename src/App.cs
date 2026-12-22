@@ -177,6 +177,22 @@ namespace Netto
             if (MessageBox.Show(Window, question, "Netto", MessageBoxButton.YesNo, MessageBoxImage.Warning,
                 MessageBoxResult.No) != MessageBoxResult.Yes) return;
 
+            // Los navegadores abiertos tienen sus archivos en uso: se pregunta si Netto puede cerrarlos.
+            var open = chosen.Where(r => r.Category.BlockingProcesses.Any(RunningApp.IsOpen)).ToList();
+            bool close = false;
+            if (open.Count > 0)
+            {
+                var names = open.Select(r => r.Category.AppName).Distinct().ToList();
+                bool one = names.Count == 1;
+                var answer = MessageBox.Show(Window, (one ? names[0] + " está abierto" : string.Join(" y ", names) + " están abiertos") + " o en segundo plano. Hay que "
+                    + (one ? "cerrarlo" : "cerrarlos") + " para limpiar:\n\n" + string.Join("\n", open.Select(r => "•  " + r.Name))
+                    + "\n\nGuarda antes lo que tengas a medias: puede que las pestañas no se vuelvan a abrir solas.\n\n¿Quieres que Netto " + (one ? "lo" : "los") + " cierre?\n\n"
+                    + "Sí: " + (one ? "cerrarlo" : "cerrarlos") + " y limpiar todo.\nNo: " + (one ? "dejarlo abierto" : "dejarlos abiertos") + " y limpiar lo demás.\nCancelar: no limpiar nada.",
+                    "Netto", MessageBoxButton.YesNoCancel, MessageBoxImage.Question, MessageBoxResult.No);
+                if (answer != MessageBoxResult.Yes && answer != MessageBoxResult.No) { status.Text = "Limpieza cancelada. No se ha borrado nada."; return; }
+                close = answer == MessageBoxResult.Yes;
+            }
+
             cancel = new CancellationTokenSource();
             var token = cancel.Token;
             SetBusy(true);
@@ -185,6 +201,23 @@ namespace Netto
             string error = null;
             try
             {
+                if (close)
+                {
+                    foreach (var app in open.GroupBy(r => r.Category.AppName))
+                    {
+                        if (token.IsCancellationRequested) break;
+                        status.Text = "Cerrando " + app.Key + "…";
+                        foreach (string process in app.SelectMany(r => r.Category.BlockingProcesses).Distinct())
+                            await Task.Run(() => RunningApp.Close(process, 15));
+                    }
+                    // Al cerrarse cambian sus archivos: se vuelve a medir para no saltárselos.
+                    foreach (var row in open)
+                    {
+                        if (token.IsCancellationRequested) break;
+                        var category = row.Category;
+                        row.Scan = await Task.Run(() => Cleaner.Scan(category, CancellationToken.None));
+                    }
+                }
                 foreach (var row in chosen)
                 {
                     if (token.IsCancellationRequested) break;
