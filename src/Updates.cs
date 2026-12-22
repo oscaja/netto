@@ -20,7 +20,7 @@ namespace Netto
         /// <summary>winget no lo incluye al actualizar todo: hay que pedirlo de forma expresa.</summary>
         public bool Explicit;
         /// <summary>winget no sabe qué versión hay instalada, así que puede ofrecer una que ya se tiene.</summary>
-        public bool UnknownVersion { get { return !Current.Any(char.IsDigit); } }
+        public bool UnknownVersion { get { return Current != null && !Current.Any(char.IsDigit); } }
         /// <summary>No se marca con las demás.</summary>
         public bool OnlyByHand { get { return Explicit || UnknownVersion; } }
     }
