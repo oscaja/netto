@@ -19,6 +19,10 @@ namespace Netto
         public string Available;
         /// <summary>winget no lo incluye al actualizar todo: hay que pedirlo de forma expresa.</summary>
         public bool Explicit;
+        /// <summary>winget no sabe qué versión hay instalada, así que puede ofrecer una que ya se tiene.</summary>
+        public bool UnknownVersion { get { return !Current.Any(char.IsDigit); } }
+        /// <summary>No se marca con las demás.</summary>
+        public bool OnlyByHand { get { return Explicit || UnknownVersion; } }
     }
 
     public static class Winget
@@ -215,7 +219,7 @@ namespace Netto
         public static List<AvailableUpdate> List(CancellationToken ct, out int unreadable)
         {
             string output;
-            int code = Run("upgrade --source winget --disable-interactivity", ct, out output);
+            int code = Run("upgrade --include-unknown --source winget --disable-interactivity", ct, out output);
             var found = Parse(output, out unreadable);
             if (code != 0 && found.Count == 0 && code != NotApplicable && code != NoneFound)
                 throw new InvalidOperationException(Explain(code));
@@ -228,7 +232,7 @@ namespace Netto
         public static string UpgradeArguments(string id)
         {
             if (!IsValidId(id)) throw new ArgumentException("Identificador no válido.");
-            return "upgrade --id \"" + id + "\" --exact --source winget --silent --disable-interactivity --accept-package-agreements";
+            return "upgrade --id \"" + id + "\" --exact --include-unknown --source winget --silent --disable-interactivity --accept-package-agreements";
         }
 
         /// <summary>No se puede cancelar a medias: interrumpir un instalador puede dejar el programa roto.</summary>
@@ -298,7 +302,7 @@ namespace Netto
         public UpdateRow(AvailableUpdate update)
         {
             Update = update;
-            state = update.Explicit ? "Solo si lo marcas a mano" : "";
+            state = update.UnknownVersion ? "winget no sabe qué versión tienes: puede que ya sea esta" : update.Explicit ? "Solo si lo marcas a mano" : "";
         }
         public event PropertyChangedEventHandler PropertyChanged;
         void Changed(string name) { if (PropertyChanged != null) PropertyChanged(this, new PropertyChangedEventArgs(name)); }

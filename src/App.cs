@@ -107,7 +107,7 @@ namespace Netto
             new ToolsPage(Window);
             new ComputerPage(Window);
             new WindowsPage(Window, admin, RestartAsAdmin);
-            new HomePage(Window);
+            new SelfUpdatePage(Window, new HomePage(Window), () => cancel != null);
             UpdateDisk();
         }
 

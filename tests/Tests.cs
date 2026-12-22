@@ -16,7 +16,9 @@ static class Tests
     static void Check(bool ok, string name)
     {
         Console.WriteLine((ok ? "  ok    " : "  FALLO ") + name);
-        if (!ok) failures++;
+        if (ok) return;
+        failures++;
+        if (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") != null) Console.WriteLine("::error::" + name); // se ve en el resumen de GitHub
     }
 
     static string Make(string path, int ageDays)
@@ -118,6 +120,7 @@ static class Tests
             TestWinget();
             TestWingetErrors();
             TestInstall();
+            TestSelfUpdate(sandbox);
             TestRegistry(sandbox);
             TestSystemTools();
             TestHealth();
@@ -195,7 +198,9 @@ static class Tests
         Check(Winget.Parse("No se encontró ningún paquete.\r\n", out bad).Count == 0, "winget: sin actualizaciones");
         bool rejected = false;
         try { Winget.UpgradeArguments("A.b\" --override \"x"); } catch (ArgumentException) { rejected = true; }
-        Check(rejected && Winget.UpgradeArguments("A.b").Contains("--id \"A.b\" --exact"), "winget: no admite argumentos inyectados");
+        Check(rejected && Winget.UpgradeArguments("A.b").Contains("--id \"A.b\" --exact --include-unknown"), "winget: no admite argumentos inyectados");
+        u = Winget.Parse("Name  Id   Version Available\n" + new string('-', 29) + "\nUno   A.b  Unknown 1.1\nDos   A.c  1.0     1.1\n", out bad);
+        Check(u.Count == 2 && u[0].UnknownVersion && u[0].OnlyByHand && !u[1].OnlyByHand && new UpdateRow(u[0]).State.Length > 0, "winget: una versión desconocida solo se actualiza a mano");
         Check(Winget.Succeeded(0) && Winget.Succeeded(unchecked((int)0x8A150109)) && !Winget.Succeeded(unchecked((int)0x8A150101)), "winget: distingue éxito y error");
     }
 
@@ -219,12 +224,52 @@ static class Tests
             "instalar: reconoce por nombre lo ya instalado");
         var apps = AppCatalog.Create();
         Check(apps.All(a => Winget.IsValidId(a.Id)) && apps.Select(a => a.Id).Distinct().Count() == apps.Count, "instalar: identificadores válidos y sin repetir");
+        Check(apps.Select(a => a.Name).Distinct().Count() == apps.Count && apps.All(a => a.Name.Trim() == a.Name && a.Name.Length > 0 && a.Detail.Length > 0)
+            && apps.Select(a => a.Group).Where((g, i) => i == 0 || apps[i - 1].Group != g).GroupBy(g => g).All(g => g.Count() == 1), "instalar: nombres sin repetir y grupos seguidos");
+        var vlc = apps.Single(a => a.Id == "VideoLAN.VLC");
+        Check(AppCatalog.Matches(vlc, " vIdeo ") && AppCatalog.Matches(vlc, "musica") && AppCatalog.Matches(vlc, "") && !AppCatalog.Matches(vlc, "hoja"), "instalar: filtra sin distinguir acentos");
         var row = new InstallRow(apps[0]) { Selected = true };
         row.Installed = true;
         Check(!row.Selected && !row.CanSelect, "instalar: no deja marcar lo ya instalado");
     }
 
     // Trabaja solo en una clave propia de HKEY_CURRENT_USER, que se borra al acabar.
+    static void TestSelfUpdate(string sandbox)
+    {
+        const string Good = "https://github.com/oscaja/netto/releases/download/v1.2.3/";
+        Func<string, string, string, NettoRelease> read = (tag, exe, sums) => SelfUpdate.Parse("{\"tag_name\":\"" + tag + "\",\"body\":\"a\\r\\nb\",\"assets\":["
+            + "{\"name\":\"Netto.exe\",\"browser_download_url\":\"" + exe + "\"},{\"name\":\"SHA256SUMS.txt\",\"browser_download_url\":\"" + sums + "\"}]}");
+        var release = read("v1.2.3", Good + "Netto.exe", Good + "SHA256SUMS.txt");
+        Check(release != null && release.Version == new Version(1, 2, 3) && release.Notes == "a\nb" && release.Exe.AbsoluteUri == Good + "Netto.exe", "actualizar Netto: lee la versión publicada");
+        Check(read("v1.2", Good + "a", Good + "b") == null && read("v1.2.3-beta", Good + "a", Good + "b") == null && read("v1.2.3", "http://github.com/oscaja/netto/releases/download/x", Good + "b") == null
+            && read("v1.2.3", "https://github.com.example/oscaja/netto/releases/download/x", Good + "b") == null && read("v1.2.3", Good + "a", "https://github.com/otro/netto/releases/download/x") == null
+            && read("v1.2.3", Good + "../../../../../otro/x/Netto.exe", Good + "b") == null && SelfUpdate.Parse("{}") == null, "actualizar Netto: rechaza otros orígenes y versiones mal escritas");
+        Check(SelfUpdate.IsNewer(new Version("0.10.0"), new Version("0.9.0.0")) && !SelfUpdate.IsNewer(new Version("0.9.0"), new Version("0.9.0.0")) && !SelfUpdate.IsNewer(new Version("0.8.9"), new Version("0.9.0.0")),
+            "actualizar Netto: compara versiones");
+        var abc = System.Text.Encoding.ASCII.GetBytes("abc");
+        const string Hash = "BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD";
+        Check(SelfUpdate.Matches(abc, Hash + "  Netto.exe\r\n") && SelfUpdate.Matches(abc, Hash.ToLower() + "  Netto.exe") && !SelfUpdate.Matches(abc, Hash.Replace('B', 'C') + "  Netto.exe")
+            && !SelfUpdate.Matches(abc, Hash + "  Otro.exe") && !SelfUpdate.Matches(abc, ""), "actualizar Netto: comprueba el archivo descargado");
+
+        string dir = Path.Combine(sandbox, "netto"), exeFile = Path.Combine(dir, "Netto.exe"), fresh = exeFile + ".nueva", old = exeFile + ".anterior";
+        Directory.CreateDirectory(dir);
+        File.WriteAllText(exeFile, "vieja");
+        File.WriteAllText(old, "más vieja");
+        bool failed = false;
+        try { SelfUpdate.Replace(exeFile, fresh); } catch (IOException) { failed = true; }
+        Check(failed && File.ReadAllText(exeFile) == "vieja", "actualizar Netto: si falla, vuelve a la versión que había");
+        // Un programa abierto se puede cambiar de nombre, pero no borrar.
+        File.Copy(Path.Combine(Environment.SystemDirectory, "ping.exe"), exeFile, true);
+        File.WriteAllText(fresh, "nueva");
+        using (var running = Process.Start(new ProcessStartInfo(exeFile, "-n 30 127.0.0.1") { UseShellExecute = false, CreateNoWindow = true }))
+        {
+            try { SelfUpdate.Replace(exeFile, fresh); }
+            finally { running.Kill(); running.WaitForExit(); }
+        }
+        SelfUpdate.RemoveOld(exeFile);
+        Check(File.ReadAllText(exeFile) == "nueva" && !File.Exists(old) && !File.Exists(fresh), "actualizar Netto: se sustituye estando abierto y borra la anterior");
+    }
+
     static void TestRegistry(string sandbox)
     {
         string exists = Make(Path.Combine(sandbox, @"reg\with space.exe"), 0);
@@ -361,7 +406,7 @@ static class Tests
             "revisión: resume cada apartado");
         string xaml = File.Exists(@"src\MainWindow.xaml") ? File.ReadAllText(@"src\MainWindow.xaml") : null;
         var cards = xaml == null ? new List<string>() : System.Text.RegularExpressions.Regex.Matches(xaml, "<Button[^>]* Tag=\"([^\"{]+)\"").Cast<System.Text.RegularExpressions.Match>().Select(m => m.Groups[1].Value).ToList();
-        Check(cards.Count == 9 && cards.All(c => xaml.Contains("Header=\"" + c + "\"")), "inicio de la app: cada botón lleva a una sección que existe");
+        Check(cards.Count == 10 && cards.All(c => xaml.Contains("Header=\"" + c + "\"")), "inicio de la app: cada botón lleva a una sección que existe");
         Check(xaml != null && ReviewCheck.List().All(c => xaml.Contains("Header=\"" + c.Section + "\"")), "revisión: cada apartado lleva a una sección que existe");
     }
 

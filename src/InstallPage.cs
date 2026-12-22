@@ -18,11 +18,13 @@ namespace Netto
         readonly ListView list;
         readonly TextBlock status;
         readonly TextBox query;
+        readonly ComboBox group;
         readonly Button search, back, install;
         List<InstallRow> rows = new List<InstallRow>();
         HashSet<string> installed;
         CancellationTokenSource working;
-        bool installing, stop;
+        const string AllGroups = "Todas las categorías";
+        bool installing, stop, showingCatalog;
 
         public InstallPage(Window window)
         {
@@ -30,6 +32,9 @@ namespace Netto
             list = (ListView)window.FindName("InsList");
             status = (TextBlock)window.FindName("InsStatus");
             query = (TextBox)window.FindName("InsQuery");
+            group = (ComboBox)window.FindName("InsGroup");
+            group.ItemsSource = new[] { AllGroups }.Concat(AppCatalog.Create().Select(a => a.Group).Distinct()).ToList();
+            group.SelectedIndex = 0;
             search = (Button)window.FindName("InsSearch");
             back = (Button)window.FindName("InsBack");
             install = (Button)window.FindName("InsInstall");
@@ -40,6 +45,8 @@ namespace Netto
                 else if (installing) { stop = true; search.IsEnabled = false; status.Text = "Se detendrá al acabar la aplicación actual…"; }
                 else await SearchAsync();
             };
+            query.TextChanged += (s, e) => Filter();
+            group.SelectionChanged += (s, e) => Filter();
             query.KeyDown += async (s, e) =>
             {
                 if (e.Key == Key.Enter && working == null && !installing && search.IsEnabled) await SearchAsync();
@@ -85,12 +92,15 @@ namespace Netto
             install.Content = count > 0 ? "Instalar " + count : "Instalar";
             list.IsEnabled = !installing;
             query.IsEnabled = idle;
+            group.IsEnabled = idle;
             back.IsEnabled = idle;
             search.Content = installing ? "Detener" : working != null ? "Cancelar" : "Buscar en winget";
         }
 
         void Show(IEnumerable<AppEntry> entries)
         {
+            showingCatalog = false;
+            group.Visibility = Visibility.Collapsed;
             rows = entries.Select(a => new InstallRow(a) { Installed = installed != null && installed.Contains(a.Id) }).ToList();
             foreach (var row in rows) row.PropertyChanged += (s, e) => { if (e.PropertyName == "Selected") Refresh(); };
             var view = new ListCollectionView(rows);
@@ -105,7 +115,25 @@ namespace Netto
             back.Visibility = Visibility.Collapsed;
             query.Text = "";
             Show(apps);
-            status.Text = apps.Count + " aplicaciones propuestas. Busca para ver más.";
+            group.SelectedIndex = 0;
+            group.Visibility = Visibility.Visible;
+            showingCatalog = true;
+            status.Text = apps.Count + " aplicaciones propuestas. Escribe para filtrarlas o busca en winget para ver más.";
+        }
+
+        /// <summary>Filtra las propuestas mientras se escribe. Lo marcado sigue marcado aunque no se vea.</summary>
+        void Filter()
+        {
+            if (!showingCatalog) return;
+            var view = (ListCollectionView)list.ItemsSource;
+            string text = query.Text, only = group.SelectedIndex > 0 ? (string)group.SelectedItem : null;
+            view.Filter = item =>
+            {
+                var app = ((InstallRow)item).Entry;
+                return (only == null || app.Group == only) && AppCatalog.Matches(app, text);
+            };
+            status.Text = view.Count == 0 ? "Ninguna propuesta coincide. Pulsa Buscar en winget para mirar en todo el catálogo."
+                : view.Count + " de " + rows.Count + " propuestas.";
         }
 
         /// <summary>Muestra las aplicaciones de una copia y marca las que faltan. Devuelve false si la sección está ocupada.</summary>

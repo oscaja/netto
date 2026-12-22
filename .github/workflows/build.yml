@@ -17,6 +17,17 @@ jobs:
         env:
           NETTO_TEST_RECYCLE: "1"
       - run: .\build.cmd
+      - name: La ventana se abre
+        run: |
+          $p = Start-Process dist\Netto.exe -PassThru
+          Start-Sleep 15
+          $p.Refresh()
+          if ($p.HasExited -or $p.MainWindowTitle -ne 'Netto' -or -not $p.CloseMainWindow() -or -not $p.WaitForExit(15000)) { throw 'Netto no se ha abierto o cerrado bien.' }
+      - name: La etiqueta coincide con la versión
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          $v = 'v' + [Reflection.AssemblyName]::GetAssemblyName((Resolve-Path dist\Netto.exe)).Version.ToString(3)
+          if ($v -ne $env:GITHUB_REF_NAME) { throw "La etiqueta es $env:GITHUB_REF_NAME y el programa $v." }
       - run: (Get-FileHash dist\Netto.exe -Algorithm SHA256).Hash + "  Netto.exe" | Out-File dist\SHA256SUMS.txt -Encoding ascii
       - uses: actions/upload-artifact@v4
         with:
@@ -32,10 +43,11 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: Netto
-      - run: gh release create "$GITHUB_REF_NAME" Netto.exe SHA256SUMS.txt --generate-notes
+      - run: gh release create "$GITHUB_REF_NAME" Netto.exe SHA256SUMS.txt --title "Netto ${GITHUB_REF_NAME#v}" --notes-file NOVEDADES.md
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
