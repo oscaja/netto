@@ -141,8 +141,8 @@ class MacPage(a: MainActivity) : Page(a, "MAC de los dispositivos") {
             state == MacReader.State.MISSING -> "Falta instalar Shizuku" to "Sigue los pasos en orden. La primera vez se tarda unos minutos."
             state == MacReader.State.STOPPED -> "Shizuku está parado" to if (reader.paired) "Hay que iniciarlo otra vez después de reiniciar el móvil." else "Sigue los pasos que faltan."
             state == MacReader.State.OLD -> "Shizuku es muy antiguo" to "Actualízalo y vuelve aquí."
-            state == MacReader.State.DENIED -> "Netto no está autorizado" to "Rechazaste el permiso. Abre Shizuku, entra en las aplicaciones autorizadas y activa Netto."
-            else -> "Falta autorizar a Netto" to "Shizuku te preguntará si das permiso a Netto. Elige permitirlo siempre."
+            state == MacReader.State.DENIED -> "Netto no está autorizado" to "Rechazaste el permiso. Abre Shizuku, toca administrar aplicaciones autorizadas y activa Netto."
+            else -> "Falta autorizar a Netto" to "Shizuku te preguntará si das permiso a Netto. Toca Permitir siempre."
         }
         val card = ui.column(ui.text(title, 19f, if (ready && reader.wanted) R.color.green else R.color.ink, true), ui.hint(detail), gap = 6)
         fun action(label: String, primary: Boolean, click: () -> Unit) = card.addView(ui.button(label, primary, click), LinearLayout.LayoutParams(FILL, WRAP).apply { topMargin = ui.dp(10) })
@@ -173,17 +173,17 @@ class MacPage(a: MainActivity) : Page(a, "MAC de los dispositivos") {
                 "Abrir información del teléfono" to { a.launch(Intent(Settings.ACTION_DEVICE_INFO_SETTINGS)) })
             step("Vincula Shizuku, solo la primera vez", running || reader.paired,
                 "Con el wifi conectado:\n\n" +
-                    "a) Abre Shizuku y, en el apartado de la depuración inalámbrica, toca Vincular o Emparejar. Permite sus notificaciones.\n\n" +
+                    "a) Abre Shizuku y, en Iniciar vía Depuración inalámbrica, toca Emparejar. Permite sus notificaciones.\n\n" +
                     "b) En las opciones de desarrollador, activa Depuración USB y Depuración inalámbrica.\n\n" +
-                    "c) Toca el texto Depuración inalámbrica para entrar y elige vincular el dispositivo con un código. Aparecerán seis cifras.\n\n" +
+                    "c) Toca el texto Depuración inalámbrica para entrar y elige Vincular dispositivo con código de sincronización. Aparecerán seis cifras.\n\n" +
                     "d) Sin cerrar esa ventana, baja la barra de notificaciones y escribe las seis cifras en la de Shizuku." + maker(),
                 "Abrir Shizuku" to ::shizuku, "Abrir opciones de desarrollador" to { a.launch(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) })
             step("Inicia Shizuku", running,
-                "En Shizuku, en el mismo apartado, toca Iniciar y espera a que diga que está en funcionamiento. Si falla, apaga y enciende la depuración inalámbrica.\n\nHay que repetir solo este paso cada vez que reinicies el móvil." + if (Build.VERSION.SDK_INT >= 33) " Las versiones recientes de Shizuku pueden hacerlo solas en un wifi de confianza." else "",
+                "En Shizuku, en Iniciar vía Depuración inalámbrica, toca Iniciar y espera a que diga que está en ejecución. Si falla, apaga y enciende la depuración inalámbrica.\n\nHay que repetir solo este paso cada vez que reinicies el móvil." + if (Build.VERSION.SDK_INT >= 33) " Las versiones recientes de Shizuku pueden hacerlo solas en un wifi de confianza." else "",
                 "Abrir Shizuku" to ::shizuku)
         } else step("Inicia Shizuku con un ordenador", running, "En tu versión de Android hace falta conectar el móvil a un ordenador por USB, y repetirlo cada vez que lo reinicies. La guía oficial explica cómo, en inglés.",
             "Ver la guía oficial" to { web("https://shizuku.rikka.app/guide/setup/") }, "Abrir Shizuku" to ::shizuku)
-        step("Autoriza a Netto", ready, "Cuando Shizuku esté en marcha, vuelve aquí y toca Autorizar a Netto, arriba. Elige permitirlo siempre.")
+        step("Autoriza a Netto", ready, "Cuando Shizuku esté en marcha, vuelve aquí y toca Autorizar a Netto, arriba. Después toca Permitir siempre.")
         add(ui.hint("Para dejarlo todo como estaba: toca Desactivar, desinstala Shizuku y apaga las opciones de desarrollador."))
     }
 

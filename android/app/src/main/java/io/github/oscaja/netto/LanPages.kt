@@ -115,8 +115,8 @@ class LanPage(a: MainActivity) : Page(a, "Dispositivos conectados") {
             Triple(shown, before == null, table != null)
         }, { end("No se ha podido buscar: $it") }) { (shown, first, read) ->
             val here = shown.count { it.presence != Presence.AWAY }
-            end(count(here, "equipo conectado.", "equipos conectados.") + (if (first) " Es la primera búsqueda en esta red: todos quedan como conocidos." else "") + if (whole) "" else " Tu red es muy grande: solo se han mirado las 254 direcciones cercanas." + if (macs.wanted && !read) " No se han podido leer las MAC: comprueba que Shizuku está en marcha." else "")
-            show(shown, read)
+            end(count(here, "equipo conectado.", "equipos conectados.") + (if (first) " Es la primera búsqueda en esta red: todos quedan como conocidos." else "") + (if (whole) "" else " Tu red es muy grande: solo se han mirado las 254 direcciones cercanas.") + if (macs.wanted && !read) " No se han podido leer las MAC: comprueba que Shizuku está en marcha." else "")
+            show(shown, read); shown()
         }
     }
 

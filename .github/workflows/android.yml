@@ -63,7 +63,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release download v13.6.0 -R RikkaApps/Shizuku -p '*.apk' -O shizuku.apk
-          echo "::notice::Shizuku $(sha256sum shizuku.apk)"
+          echo '6e273ab0e991c4e79bc8b1bbb9b9dd739ccac1a8712a541a214078886b7b790f  shizuku.apk' | sha256sum -c
       - name: Recorrer la aplicación
         run: |
           # -WiFiPacketStream: el wifi virtual sin netsim. Con netsim se caía a ratos.
