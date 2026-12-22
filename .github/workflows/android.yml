@@ -16,7 +16,7 @@ jobs:
         working-directory: android
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
@@ -24,7 +24,7 @@ jobs:
         run: |
           set -o pipefail
           if ! ./gradlew --console=plain testDebugUnitTest lintDebug assembleDebug assembleRelease 2>&1 | tee salida.txt; then
-            grep -E '^e: |error:|Error:|FAILED|What went wrong|^> |Exception' salida.txt | head -9 | sed 's/^/::error::/'
+            { grep -E '^e: |(^|[^a-z])error: |Error: |FAILED' salida.txt | head -6; grep -A12 'What went wrong' salida.txt | tr '\n' ' '; } | sed 's/^/::error::/'
             exit 1
           fi
           ls -l app/build/outputs/apk/*/*.apk

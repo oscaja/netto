@@ -30,7 +30,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     // La interfaz está solo en español y se escribe junto al código, como en la versión de Windows.
-    lint { disable += setOf("SetTextI18n", "HardcodedText"); abortOnError = true }
+    lint { disable += setOf("SetTextI18n", "HardcodedText"); textReport = true }
 }
 
 dependencies {
