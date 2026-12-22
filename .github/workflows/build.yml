@@ -23,11 +23,19 @@ jobs:
           NETTO_TEST_RECYCLE: "1"
       - run: .\build.cmd
       - name: La ventana se abre
+        shell: powershell
         run: |
+          Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
           $p = Start-Process dist\Netto.exe -PassThru
-          Start-Sleep 15
+          Start-Sleep 25
           $p.Refresh()
-          if ($p.HasExited -or $p.MainWindowTitle -ne 'Netto' -or -not $p.CloseMainWindow() -or -not $p.WaitForExit(15000)) { throw 'Netto no se ha abierto o cerrado bien.' }
+          if ($p.HasExited -or $p.MainWindowTitle -ne 'Netto') { throw 'Netto no se ha abierto.' }
+          $w = [Windows.Automation.AutomationElement]::FromHandle($p.MainWindowHandle)
+          $all = $w.FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition)
+          $seen = $all | Where-Object { $_.Current.AutomationId -like 'HomeNet*' } | ForEach-Object { $_.Current.AutomationId + '=' + $_.Current.Name + ' [' + $_.Current.BoundingRectangle + ']' }
+          "::notice::Ventana [$($w.Current.BoundingRectangle)] " + ($seen -join ' | ')
+          if (-not ($seen -match 'HomeNetStart=Medir velocidad') -or -not ($seen -match 'HomeNetTitle=.')) { throw 'Falta la red en la pantalla de inicio.' }
+          if (-not $p.CloseMainWindow() -or -not $p.WaitForExit(15000)) { throw 'Netto no se ha cerrado bien.' }
       - run: (Get-FileHash dist\Netto.exe -Algorithm SHA256).Hash + "  Netto.exe" | Out-File dist\SHA256SUMS.txt -Encoding ascii
       - uses: actions/upload-artifact@v4
         with:

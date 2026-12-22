@@ -285,7 +285,54 @@
               </DockPanel>
             </Button>
           </UniformGrid>
-          <TextBlock Text="Cuando lo necesites" FontSize="16" FontWeight="SemiBold" Margin="0,10,0,12"/>
+          <Border Background="White" BorderBrush="#DDE3E8" BorderThickness="1" CornerRadius="12" Padding="20,14" Margin="0,0,14,0">
+            <StackPanel>
+              <DockPanel>
+                <Button x:Name="HomeNetStart" DockPanel.Dock="Right" Content="{Binding Content, ElementName=NetStart}" Style="{StaticResource Primary}" Padding="16,8" Margin="16,0,0,0" VerticalAlignment="Center"/>
+                <Button x:Name="HomeNetRefresh" DockPanel.Dock="Right" Content="Volver a comprobar" Style="{StaticResource Link}" Margin="16,0,0,0" VerticalAlignment="Center" IsEnabled="{Binding IsEnabled, ElementName=RedRefresh}"/>
+                <Button Tag="Red" DockPanel.Dock="Right" Content="Ver detalles" Style="{StaticResource Link}" Margin="16,0,0,0" VerticalAlignment="Center"/>
+                <TextBlock DockPanel.Dock="Left" Text="&#xE968;" Style="{StaticResource Icon}" FontSize="22" Foreground="#0F5C73" Margin="0,0,14,0"/>
+                <StackPanel VerticalAlignment="Center">
+                  <TextBlock x:Name="HomeNetTitle" Text="Red" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                  <TextBlock x:Name="HomeNetDetail" FontSize="12" Foreground="#55626F" TextWrapping="Wrap"/>
+                </StackPanel>
+              </DockPanel>
+              <ItemsControl x:Name="HomeNetSteps" Focusable="False" Margin="0,10,0,0">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate><DataTemplate>
+                  <StackPanel ToolTip="{Binding Detail}">
+                    <TextBlock Text="{Binding Name}" FontSize="12" Foreground="#55626F"/>
+                    <TextBlock Text="{Binding Value}" FontWeight="{Binding Weight}" TextTrimming="CharacterEllipsis"/>
+                  </StackPanel>
+                </DataTemplate></ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <UniformGrid x:Name="HomeNetResults" Rows="1" Margin="0,10,0,0" Visibility="Collapsed">
+                <StackPanel>
+                  <TextBlock Text="Bajada" FontSize="12" Foreground="#55626F"/>
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="{Binding Text, ElementName=NetDown}" FontSize="22" FontWeight="SemiBold" Foreground="#0F5C73"/>
+                    <TextBlock Text="Mbps" FontSize="12" Foreground="#55626F" VerticalAlignment="Bottom" Margin="5,0,0,4"/>
+                  </StackPanel>
+                </StackPanel>
+                <StackPanel>
+                  <TextBlock Text="Subida" FontSize="12" Foreground="#55626F"/>
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="{Binding Text, ElementName=NetUp}" FontSize="22" FontWeight="SemiBold" Foreground="#0F5C73"/>
+                    <TextBlock Text="Mbps" FontSize="12" Foreground="#55626F" VerticalAlignment="Bottom" Margin="5,0,0,4"/>
+                  </StackPanel>
+                </StackPanel>
+                <StackPanel>
+                  <TextBlock Text="Respuesta" FontSize="12" Foreground="#55626F"/>
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="{Binding Text, ElementName=NetLatency}" FontSize="22" FontWeight="SemiBold" Foreground="#0F5C73"/>
+                    <TextBlock Text="ms" FontSize="12" Foreground="#55626F" VerticalAlignment="Bottom" Margin="5,0,0,4"/>
+                  </StackPanel>
+                </StackPanel>
+              </UniformGrid>
+              <TextBlock x:Name="HomeNetStatus" Text="{Binding Text, ElementName=NetStatus}" FontSize="12" Foreground="#55626F" TextWrapping="Wrap" Margin="0,8,0,0"/>
+            </StackPanel>
+          </Border>
+          <TextBlock Text="Cuando lo necesites" FontSize="16" FontWeight="SemiBold" Margin="0,16,0,12"/>
           <UniformGrid Rows="1">
             <Button Tag="Red" Style="{StaticResource Card}" Padding="8,14" Margin="0,0,14,0" AutomationProperties.Name="Red">
               <StackPanel>
