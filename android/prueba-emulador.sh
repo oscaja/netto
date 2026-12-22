@@ -21,7 +21,6 @@ wifi() { # el wifi del emulador a veces se cae: lo anota y lo recupera, porque s
   on() { adb shell cmd wifi status | grep -q 'Wifi is connected to' && adb shell ip -4 addr show wlan0 | grep -q inet; }
   on && return 0
   echo "::warning::El emulador se ha quedado sin wifi $1. $(adb shell cmd wifi status | head -4 | tr '\n' '|')"
-  adb logcat -d | grep -iE 'wpa_supplicant|WifiClientModeImpl|CTRL-EVENT|NetworkAgent.*WIFI' | tail -15 | sed 's/^/::notice::/'
   adb shell svc wifi disable; sleep 3; adb shell svc wifi enable
   for _ in $(seq 45); do on && { sleep 5; return 0; }; sleep 2; done
   fail "El emulador no recupera el wifi. $(adb shell cmd wifi status | tr '\n' '|')"

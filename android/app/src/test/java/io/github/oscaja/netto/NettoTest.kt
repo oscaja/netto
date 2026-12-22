@@ -196,6 +196,7 @@ class NettoTest {
         assertEquals("Conexión estable", judge(60 to Beat(90.0, 20.0))!!.title) // muchos routers dejan los ping para el final
         assertEquals("Falla tu operador", judge(50 to ok, 5 to Beat(5.0, null), 5 to ok)!!.title); assertEquals("Tu operador va justo", judge(60 to Beat(5.0, 100.0))!!.title)
         assertEquals("No se sabe dónde falla", judge(60 to Beat(null, 300.0))!!.title)
+        assertEquals("Sin conexión", judge(60 to Beat(null, null))!!.title); assertEquals("Fallan tus datos móviles", judge(60 to Beat(null, null), mobile = true)!!.title)
         assertEquals("Falla tu wifi", judge(50 to ok, 5 to Beat(null, null), 5 to ok)!!.title); assertEquals("Tu wifi va justo", judge(60 to Beat(40.0, 100.0))!!.title)
         assertEquals("Fallan tu wifi y tu operador", judge(40 to ok, 5 to Beat(null, null), 5 to ok, 5 to Beat(5.0, null), 5 to ok)!!.title)
         assertEquals("Falla tu cable o tu router", judge(50 to ok, 5 to Beat(null, null), 5 to ok, cable = true)!!.title)

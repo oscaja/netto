@@ -49,6 +49,7 @@ object Stability {
         fun no(title: String, detail: String) = Verdict(title, detail + AGAIN, false, r, i)
         if (i.level == Level.GOOD) return Verdict("Conexión estable", "Internet responde rápido y sin cortes.", true, r, i)
         if (mobile) return no(if (bad) "Fallan tus datos móviles" else "Tus datos móviles van justos", "Puede ser la cobertura o tu operador. Prueba en otro sitio.")
+        if (r.latency == null && i.latency == null) return Verdict("Sin conexión", "No han respondido ni el router ni internet. Reinicia el router y revisa ${if (cable) "el cable" else "el wifi"}.", false, r, i)
         if (r.latency == null) return no("No se sabe dónde falla", "Internet va mal, pero tu router no responde a la medición y no se puede saber si es él o tu operador.")
         if (r.level == Level.GOOD) return no(if (bad) "Falla tu operador" else "Tu operador va justo", "Tu router responde bien y el problema está más allá. Si se repite, llama a tu operador con estos datos.")
         val beyond = beats.map { it.internet == null && it.router != null }
