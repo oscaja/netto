@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using Netto;
+using Microsoft.Win32;
 
 static class Tests
 {
@@ -110,6 +111,9 @@ static class Tests
             TestDuplicates(Path.Combine(sandbox, "dups"));
             TestCommands();
             TestWinget();
+            TestWingetErrors();
+            TestInstall();
+            TestRegistry(sandbox);
             if (Environment.GetEnvironmentVariable("NETTO_TEST_RECYCLE") == "1")
             {
                 string trash = Make(Path.Combine(sandbox, "netto-prueba-papelera.txt"), 0);
@@ -185,6 +189,136 @@ static class Tests
         try { Winget.UpgradeArguments("A.b\" --override \"x"); } catch (ArgumentException) { rejected = true; }
         Check(rejected && Winget.UpgradeArguments("A.b").Contains("--id \"A.b\" --exact"), "winget: no admite argumentos inyectados");
         Check(Winget.Succeeded(0) && Winget.Succeeded(unchecked((int)0x8A150109)) && !Winget.Succeeded(unchecked((int)0x8A150101)), "winget: distingue éxito y error");
+    }
+
+    static void TestInstall()
+    {
+        string search = "Nombre            Id            Versión Coincidencia\r\n" + new string('-', 52) + "\r\n"
+            + "VLC media player  VideoLAN.VLC  3.0.24  Moniker: vlc\r\n"
+            + "微信阅读          Acme.Wide     3.0     Tag: vlc\r\n"
+            + "Recortado         Acme.Muy…     1.0     Tag: vlc\r\n";
+        var found = Winget.ParseApps(search);
+        Check(found.Count == 2 && found[0].Name == "VLC media player" && found[0].Id == "VideoLAN.VLC" && found[0].Detail.EndsWith("3.0.24")
+            && found[1].Id == "Acme.Wide", "instalar: lee los resultados de búsqueda");
+        Check(Winget.ParseApps("Name  Id       Version\n" + new string('-', 22) + "\nGit   Git.Git  2.56.1\n").Single().Id == "Git.Git",
+            "instalar: lee tablas sin columna de coincidencia");
+        Check(Winget.CleanQuery(" --a\" --override \"b\\ ") == "a --override b", "instalar: la búsqueda no puede cerrar las comillas");
+        bool rejected = false;
+        try { Winget.InstallArguments("A.b\" --override \"x"); } catch (ArgumentException) { rejected = true; }
+        Check(rejected, "instalar: no admite argumentos inyectados");
+        Check(Winget.MatchesInstalledName("Brave", "Brave") && Winget.MatchesInstalledName("7-Zip", "7-Zip 26.06 (x64)")
+            && !Winget.MatchesInstalledName("Telegram", "Telegram Web") && !Winget.MatchesInstalledName("Git", "GitHub Copilot CLI"),
+            "instalar: reconoce por nombre lo ya instalado");
+        var apps = AppCatalog.Create();
+        Check(apps.All(a => Winget.IsValidId(a.Id)) && apps.Select(a => a.Id).Distinct().Count() == apps.Count, "instalar: identificadores válidos y sin repetir");
+        var row = new InstallRow(apps[0]) { Selected = true };
+        row.Installed = true;
+        Check(!row.Selected && !row.CanSelect, "instalar: no deja marcar lo ya instalado");
+    }
+
+    // Trabaja solo en una clave propia de HKEY_CURRENT_USER, que se borra al acabar.
+    static void TestRegistry(string sandbox)
+    {
+        string exists = Make(Path.Combine(sandbox, @"reg\with space.exe"), 0);
+        string gone = Path.Combine(sandbox, @"reg\gone app.exe");
+        Check(RegistryCleaner.IsMissing(gone) && !RegistryCleaner.IsMissing(exists), "registro: distingue si el archivo existe");
+        Check(!RegistryCleaner.IsMissing(@"\\servidor\x\a.exe") && !RegistryCleaner.IsMissing("a.exe") && !RegistryCleaner.IsMissing(@"%NADA%\a.exe")
+            && !RegistryCleaner.IsMissing(null) && !RegistryCleaner.IsMissing(@"C:\Windows\no-existe.dll") && !RegistryCleaner.IsMissing(@"C:\*.exe"), "registro: ante la duda no da por perdido un archivo");
+        Check(RegistryCleaner.MissingExe("\"" + gone + "\" /x") == gone && RegistryCleaner.MissingExe(gone + " /x") == gone
+            && RegistryCleaner.MissingExe(exists + " /open " + gone) == null && RegistryCleaner.MissingExe("rundll32.exe x") == null, "registro: interpreta órdenes con y sin comillas");
+
+        string basePath = @"Software\NettoTest-" + Guid.NewGuid().ToString("N");
+        string backups = Path.Combine(sandbox, "copias");
+        try
+        {
+            using (var k = Registry.CurrentUser.CreateSubKey(basePath + @"\Run"))
+            {
+                k.SetValue("roto", "\"" + gone + "\" /a");
+                k.SetValue("bueno", "\"" + exists + "\"");
+                k.SetValue("cambia", gone);
+            }
+            using (var k = Registry.CurrentUser.CreateSubKey(basePath + @"\Uninstall\Roto"))
+            {
+                k.SetValue("", "defecto");
+                k.SetValue("DisplayName", "Programa «roto» \\ ñ");
+                k.SetValue("UninstallString", gone);
+                k.SetValue("exp", "%TEMP%\\x", RegistryValueKind.ExpandString);
+                k.SetValue("multi", new[] { "uno", "dos" }, RegistryValueKind.MultiString);
+                k.SetValue("dw", -2, RegistryValueKind.DWord);
+                k.SetValue("qw", long.MaxValue - 5, RegistryValueKind.QWord);
+                k.SetValue("bin", Enumerable.Range(0, 60).Select(i => (byte)i).ToArray(), RegistryValueKind.Binary);
+                k.SetValue("vacio", new byte[0], RegistryValueKind.Binary);
+                k.SetValue("lineas", "a\r\nb");
+                k.SetValue("con \"comillas\" y \\", "x\"y\\z");
+                using (var s = k.CreateSubKey("Sub")) s.SetValue("n", 7);
+            }
+            using (var k = Registry.CurrentUser.CreateSubKey(basePath + @"\Uninstall\SinDesinstalador"))
+            {
+                k.SetValue("UninstallString", gone);
+                k.SetValue("InstallLocation", Path.GetDirectoryName(exists));
+            }
+            using (var k = Registry.CurrentUser.CreateSubKey(basePath + @"\Dlls"))
+            {
+                k.SetValue(gone, 1);
+                k.SetValue(exists, 1);
+            }
+            string before = Dump(basePath);
+
+            var items = new System.Collections.Generic.List<RegistryItem>();
+            RegistryCleaner.ScanRun(items, RegistryHive.CurrentUser, basePath + @"\Run");
+            RegistryCleaner.ScanUninstall(items, RegistryHive.CurrentUser, basePath + @"\Uninstall");
+            RegistryCleaner.ScanSharedDlls(items, RegistryHive.CurrentUser, basePath + @"\Dlls");
+            Check(items.Count == 4 && Dump(basePath) == before, "registro: el análisis encuentra lo huérfano y no cambia nada");
+
+            bool failed = false;
+            try { RegistryCleaner.Clean(items, Path.Combine(exists, "imposible")); } catch (IOException) { failed = true; }
+            Check(failed && Dump(basePath) == before, "registro: si la copia falla no borra nada");
+
+            using (var k = Registry.CurrentUser.OpenSubKey(basePath + @"\Run", true)) k.SetValue("cambia", exists);
+            before = Dump(basePath);
+            var result = RegistryCleaner.Clean(items, backups);
+            string after = Dump(basePath);
+            Check(result.Deleted.Count == 3 && result.Skipped == 1 && File.Exists(result.BackupFile), "registro: copia, borra y omite lo que ha cambiado");
+            Check(after.Contains("bueno") && after.Contains("cambia") && after.Contains("SinDesinstalador") && !after.Contains("Programa")
+                && !after.Contains("roto"), "registro: conserva lo que sigue en uso");
+            Check(!RegistryCleaner.TouchesMachine(result.BackupFile) && RegistryCleaner.Restore(result.BackupFile) && Dump(basePath) == before,
+                "registro: la copia restaura todo exactamente igual");
+        }
+        finally { Registry.CurrentUser.DeleteSubKeyTree(basePath, false); }
+    }
+
+    static string Dump(string path)
+    {
+        using (var k = Registry.CurrentUser.OpenSubKey(path))
+        {
+            string text = "[" + path + "]\n";
+            foreach (string n in k.GetValueNames().OrderBy(x => x, StringComparer.Ordinal))
+            {
+                object v = k.GetValue(n, null, RegistryValueOptions.DoNotExpandEnvironmentNames);
+                var many = v as Array;
+                text += n + "|" + k.GetValueKind(n) + "|" + (many != null ? string.Join(",", many.Cast<object>()) : v) + "\n";
+            }
+            foreach (string s in k.GetSubKeyNames().OrderBy(x => x, StringComparer.Ordinal)) text += Dump(path + "\\" + s);
+            return text;
+        }
+    }
+
+    static void TestWingetErrors()
+    {
+        int mismatch = unchecked((int)0x8A15008E);
+        Check(Winget.RetryIsUseless(mismatch) && !Winget.Succeeded(mismatch) && Winget.Describe(mismatch).Contains("desinstálalo"),
+            "winget: explica el cambio de tipo de instalador");
+        Check(!Winget.Summary(0, 2, 0).Contains("errores") && Winget.Summary(1, 0, 1).Contains("1 con errores"),
+            "winget: el resumen separa errores de lo que hay que hacer a mano");
+        int unsupported = unchecked((int)0x8A150114);
+        Check(Winget.RetryIsUseless(unsupported) && Winget.Describe(unsupported).Contains("propio programa")
+            && !Winget.RetryIsUseless(unchecked((int)0x8A150101)), "winget: explica cuándo el instalador no admite actualizar");
+        var row = new UpdateRow(new AvailableUpdate { Name = "x", Id = "A.b" }) { RetryIsUseless = true };
+        row.Selected = true;
+        Check(!row.Selected, "winget: no deja repetir lo que exige reinstalar");
+        if (Winget.FindExe() == null) return;
+        string text = Winget.Describe(unchecked((int)0x8A150102));
+        Check(!text.StartsWith("Error 0x") && text.Contains("8A150102"), "winget: describe códigos desconocidos");
     }
 
     static void TestCommands()

@@ -313,27 +313,6 @@ namespace Netto
 
 namespace Netto
 {
-    public class UpdateRow : INotifyPropertyChanged
-    {
-        public readonly AvailableUpdate Update;
-        bool selected;
-        string state;
-        public UpdateRow(AvailableUpdate update)
-        {
-            Update = update;
-            state = update.Explicit ? "Solo si lo marcas a mano" : "";
-        }
-        public event PropertyChangedEventHandler PropertyChanged;
-        void Changed(string name) { if (PropertyChanged != null) PropertyChanged(this, new PropertyChangedEventArgs(name)); }
-        public string Path { get { return Update.Name; } }
-        public string Name { get { return Update.Name; } }
-        public string Current { get { return Update.Current; } }
-        public string Available { get { return Update.Available; } }
-        public bool Done;
-        public bool Selected { get { return selected; } set { selected = value && !Done; Changed("Selected"); } }
-        public string State { get { return state; } set { state = value; Changed("State"); } }
-    }
-
     public class UpdatesPage
     {
         readonly Window window;
@@ -381,7 +360,7 @@ namespace Netto
             int count = rows.Count(r => r.Selected);
             install.IsEnabled = count > 0 && !installing;
             install.Content = count > 0 ? "Actualizar " + count : "Actualizar";
-            mark.IsEnabled = !installing && rows.Any(r => !r.Update.Explicit && !r.Done);
+            mark.IsEnabled = !installing && rows.Any(r => !r.Update.Explicit && !r.Done && !r.RetryIsUseless);
             list.IsEnabled = !installing;
         }
 
@@ -420,6 +399,7 @@ namespace Netto
         {
             var chosen = rows.Where(r => r.Selected).ToList();
             if (chosen.Count == 0 || searching != null) return;
+            if (Winget.Busy) { status.Text = "Espera a que terminen las instalaciones en marcha."; return; }
             if (MessageBox.Show(window, "Se van a descargar e instalar " + chosen.Count + " actualizaciones:\n\n"
                 + string.Join("\n", chosen.Take(15).Select(r => "•  " + r.Name + "  " + r.Available))
                 + (chosen.Count > 15 ? "\n…y " + (chosen.Count - 15) + " más" : "")
@@ -428,29 +408,32 @@ namespace Netto
 
             installing = true;
             stop = false;
+            Winget.Busy = true;
             search.Content = "Detener";
             Refresh();
-            int done = 0, failed = 0;
+            int done = 0, manual = 0, failed = 0;
             foreach (var row in chosen)
             {
                 if (stop) break;
-                status.Text = "Actualizando " + (done + failed + 1) + " de " + chosen.Count + ": " + row.Name + "…";
+                status.Text = "Actualizando " + (done + manual + failed + 1) + " de " + chosen.Count + ": " + row.Name + "…";
                 row.State = "Actualizando…";
                 try
                 {
                     string id = row.Update.Id;
                     int code = await Task.Run(() => Winget.Upgrade(id));
-                    row.State = Winget.Explain(code);
+                    row.State = await Task.Run(() => Winget.Describe(code));
                     row.Done = Winget.Succeeded(code);
+                    if (Winget.RetryIsUseless(code)) { row.RetryIsUseless = true; row.Selected = false; }
                 }
                 catch (Exception ex) { row.State = "Error: " + ex.Message; }
-                if (row.Done) { done++; row.Selected = false; } else failed++;
+                if (row.Done) { done++; row.Selected = false; } else if (row.RetryIsUseless) manual++; else failed++;
             }
             installing = false;
+            Winget.Busy = false;
             search.Content = "Buscar";
             search.IsEnabled = true;
             Refresh();
-            status.Text = (stop ? "Detenido. " : "") + done + " actualizados." + (failed > 0 ? " " + failed + " con errores: mira la columna Estado." : "");
+            status.Text = (stop ? "Detenido. " : "") + Winget.Summary(done, manual, failed);
         }
     }
 }

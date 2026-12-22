@@ -9,9 +9,14 @@ Limpiador para Windows 10 y 11, de código abierto y portable: un solo `.exe`, s
 | Limpieza | Temporales, informes de errores, caché, historial y cookies de navegadores, papelera, descargas de Windows Update |
 | Archivos grandes | Localiza archivos de más de 100 MB |
 | Duplicados | Encuentra archivos con contenido idéntico |
+| Registro | Borra entradas que apuntan a archivos que ya no existen, con copia previa y restauración |
 | Inicio | Activa o desactiva programas que arrancan con Windows |
 | Programas | Abre el desinstalador de cada programa |
-| Actualizar | Busca e instala versiones nuevas con winget. Es la única sección que usa Internet |
+| Instalar | Instala aplicaciones con winget, desde una lista propuesta o buscando |
+| Actualizar | Busca e instala versiones nuevas con winget |
+| Windows y drivers | Instala actualizaciones y controladores desde Windows Update |
+
+Solo usan Internet Instalar, Actualizar (winget) y Windows y drivers (Windows Update).
 
 ## Cómo evita borrar de más
 
@@ -22,10 +27,17 @@ Limpiador para Windows 10 y 11, de código abierto y portable: un solo `.exe`, s
 - La sección Limpieza borra **definitivamente**. Archivos grandes y Duplicados envían a la papelera.
 - Duplicados conserva siempre una copia, no busca en `AppData`, Windows ni Archivos de programa, y omite bibliotecas como las `.dll`.
 
+## Registro
+
+Limpiar el registro libera muy poco espacio y no acelera el equipo, y Microsoft no da soporte a estas utilidades. Por eso Netto es conservador:
+
+- Solo mira programas de inicio, desinstaladores, accesos a programas, archivos compartidos y nombres guardados.
+- Una entrada sobra solo si Windows confirma que el archivo no existe en un disco fijo. Ante la duda, no la toca, y nunca propone rutas dentro de `C:\Windows`.
+- Antes de borrar guarda un `.reg` en `Documentos\Netto\Copias del registro`. Si la copia falla, no borra nada.
+- **Restaurar copia** devuelve las entradas borradas.
+
 ## Qué no hace
 
-- **Limpiar el registro.** Apenas libera espacio y puede estropear programas. Microsoft no da soporte a estas utilidades.
-- **Actualizar controladores.** Es más seguro hacerlo con Windows Update o la web del fabricante.
 - **Borrado seguro de discos y extensiones del navegador.** Sin implementar.
 - El historial de Firefox no se ofrece porque comparte archivo con los marcadores.
 - Inicio no muestra tareas programadas ni aplicaciones de Microsoft Store.
@@ -46,13 +58,16 @@ El programa queda en `dist\Netto.exe`. El código usa C# 5, la versión que admi
 - `src/Catalog.cs`: qué se limpia. Aquí se añaden categorías.
 - `src/Core.cs`: análisis, borrado y comprobaciones de seguridad.
 - `src/Tools.cs`: archivos grandes, duplicados, inicio y programas.
-- `src/Updates.cs`: actualización de programas con winget.
-- `src/App.cs`, `src/Pages.cs`, `src/MainWindow.xaml`: interfaz.
-- `tests/Tests.cs`: pruebas, dentro de una carpeta temporal propia.
+- `src/Apps.cs`: aplicaciones propuestas en Instalar. Aquí se añaden más.
+- `src/Updates.cs`: consulta, instalación y actualización con winget.
+- `src/RegistryCleaner.cs`: limpieza del registro, copia y restauración.
+- `src/WindowsUpdates.cs`: Windows Update y controladores.
+- `src/App.cs`, `src/Pages.cs`, `src/InstallPage.cs`, `src/SystemPages.cs`, `src/MainWindow.xaml`: interfaz.
+- `tests/Tests.cs`: pruebas, dentro de una carpeta temporal y una clave de registro propias.
 
 ## Notas
 
-- Actualizar necesita winget, incluido en Windows 11 y en las versiones recientes de Windows 10. Al confirmar se aceptan las licencias de los programas elegidos.
+- Instalar y Actualizar necesitan winget, incluido en Windows 11 y en las versiones recientes de Windows 10. Al confirmar se aceptan las licencias de los programas elegidos.
 - El `.exe` no está firmado, así que SmartScreen puede avisar al abrirlo.
 - Las categorías de Sistema requieren reiniciar como administrador. Si usas otra cuenta para ello, la parte de "Tu usuario" será la de esa cuenta.
 

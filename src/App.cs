@@ -71,6 +71,7 @@ namespace Netto
             cleanButton = Find<Button>("CleanButton");
             cancelButton = Find<Button>("CancelButton");
 
+            Find<TextBlock>("VersionText").Text = "Versión " + Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
             bool admin = Safety.IsAdmin();
             rows = Catalog.Create().Select(c => new CategoryRow(c, admin)).ToList();
             foreach (var row in rows)
@@ -92,6 +93,9 @@ namespace Netto
             new StartupPage(Window, admin);
             new ProgramsPage(Window);
             new UpdatesPage(Window);
+            new InstallPage(Window);
+            new RegistryPage(Window, admin);
+            new WindowsPage(Window, admin, RestartAsAdmin);
             UpdateDisk();
         }
 
@@ -158,6 +162,7 @@ namespace Netto
         {
             var chosen = Ready().ToList();
             if (chosen.Count == 0) return;
+            if (Winget.Busy) { status.Text = "Espera a que termine la instalación en marcha."; return; }
             string question = "Se van a borrar definitivamente " + Format.Bytes(chosen.Sum(r => r.Scan.Bytes)) + " de:\n\n"
                 + string.Join("\n", chosen.Select(r => "•  " + r.Name + " (" + r.SizeText + ")"))
                 + "\n\nNo se puede deshacer. ¿Continuar?";
@@ -229,7 +234,7 @@ namespace Netto
 
         void RestartAsAdmin()
         {
-            if (cancel != null) return;
+            if (cancel != null || Winget.Busy) return;
             try
             {
                 Process.Start(new ProcessStartInfo(Assembly.GetExecutingAssembly().Location) { UseShellExecute = true, Verb = "runas" });

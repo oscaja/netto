@@ -111,7 +111,10 @@
     <StackPanel DockPanel.Dock="Top" Margin="24,20,24,14">
       <DockPanel>
         <TextBlock x:Name="DiskText" DockPanel.Dock="Right" VerticalAlignment="Bottom" Foreground="#55626F"/>
-        <TextBlock Text="Netto" FontSize="26" FontWeight="SemiBold"/>
+        <StackPanel Orientation="Horizontal">
+          <TextBlock Text="Netto" FontSize="26" FontWeight="SemiBold"/>
+          <TextBlock x:Name="VersionText" Foreground="#55626F" VerticalAlignment="Bottom" Margin="10,0,0,5"/>
+        </StackPanel>
       </DockPanel>
       <ProgressBar x:Name="DiskBar" Height="8" Margin="0,8,0,0" Maximum="1" Foreground="#0F5C73" Background="#DCE2E7" BorderThickness="0"
                    AutomationProperties.Name="Espacio usado en el disco"/>
@@ -202,6 +205,37 @@
           </ListView>
         </DockPanel>
       </TabItem>
+      <TabItem x:Name="RegTab" Header="Registro">
+        <DockPanel Margin="24,0,24,20">
+          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="Busca entradas que apuntan a archivos que ya no existen. Libera muy poco espacio y no acelera el equipo. Antes de borrar se guarda una copia que puedes restaurar."/>
+          <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <Button x:Name="RegClean" DockPanel.Dock="Right" Content="Copiar y borrar" Style="{StaticResource Primary}"/>
+            <Button x:Name="RegScan" DockPanel.Dock="Right" Content="Analizar" Style="{StaticResource Plain}" Margin="0,0,10,0"/>
+            <Button x:Name="RegMark" DockPanel.Dock="Right" Content="Marcar todas" Style="{StaticResource Plain}" Margin="0,0,10,0"/>
+            <Button x:Name="RegRestore" DockPanel.Dock="Right" Content="Restaurar copia" Style="{StaticResource Plain}" Margin="0,0,10,0"/>
+            <TextBlock x:Name="RegStatus" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0" AutomationProperties.LiveSetting="Polite"/>
+          </DockPanel>
+          <ListView x:Name="RegList" Style="{StaticResource Grid}">
+            <ListView.GroupStyle><GroupStyle><GroupStyle.HeaderTemplate><DataTemplate>
+              <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="6,10,0,4"/>
+            </DataTemplate></GroupStyle.HeaderTemplate></GroupStyle></ListView.GroupStyle>
+            <ListView.View><GridView>
+              <GridViewColumn Width="34"><GridViewColumn.CellTemplate><DataTemplate>
+                <CheckBox IsChecked="{Binding Selected, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanSelect}" AutomationProperties.Name="{Binding Name}"/>
+              </DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
+              <GridViewColumn Header="Entrada" Width="210"><GridViewColumn.CellTemplate><DataTemplate>
+                <TextBlock Text="{Binding Name}" TextWrapping="Wrap"/>
+              </DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
+              <GridViewColumn Header="Motivo" Width="340"><GridViewColumn.CellTemplate><DataTemplate>
+                <TextBlock Text="{Binding Detail}" TextWrapping="Wrap"/>
+              </DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
+              <GridViewColumn Header="Estado" Width="150"><GridViewColumn.CellTemplate><DataTemplate>
+                <TextBlock Text="{Binding State}" TextWrapping="Wrap"/>
+              </DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
+            </GridView></ListView.View>
+          </ListView>
+        </DockPanel>
+      </TabItem>
       <TabItem Header="Inicio">
         <DockPanel Margin="24,0,24,20">
           <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="Programas que arrancan con Windows. Desmárcalos para que no lo hagan; no se borran y puedes volver a activarlos."/>
@@ -240,9 +274,38 @@
           </ListView>
         </DockPanel>
       </TabItem>
+      <TabItem x:Name="InsTab" Header="Instalar">
+        <DockPanel Margin="24,0,24,20">
+          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="Instala aplicaciones con winget, el gestor de paquetes de Windows. Selecciona una fila para ver la orden que se ejecutará."/>
+          <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+            <Button x:Name="InsSearch" DockPanel.Dock="Right" Content="Buscar en winget" Style="{StaticResource Plain}" Margin="10,0,0,0"/>
+            <Button x:Name="InsBack" DockPanel.Dock="Right" Content="Ver propuestas" Style="{StaticResource Plain}" Margin="10,0,0,0" Visibility="Collapsed"/>
+            <TextBox x:Name="InsQuery" Padding="6,7" AutomationProperties.Name="Aplicación que quieres buscar"/>
+          </DockPanel>
+          <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <Button x:Name="InsInstall" DockPanel.Dock="Right" Content="Instalar" Style="{StaticResource Primary}"/>
+            <TextBlock x:Name="InsStatus" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0" AutomationProperties.LiveSetting="Polite"/>
+          </DockPanel>
+          <ListView x:Name="InsList" Style="{StaticResource Grid}">
+            <ListView.GroupStyle><GroupStyle><GroupStyle.HeaderTemplate><DataTemplate>
+              <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="6,10,0,4"/>
+            </DataTemplate></GroupStyle.HeaderTemplate></GroupStyle></ListView.GroupStyle>
+            <ListView.View><GridView>
+              <GridViewColumn Width="34"><GridViewColumn.CellTemplate><DataTemplate>
+                <CheckBox IsChecked="{Binding Selected, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanSelect}" AutomationProperties.Name="{Binding Name}"/>
+              </DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
+              <GridViewColumn Header="Nombre" Width="210" DisplayMemberBinding="{Binding Name}"/>
+              <GridViewColumn Header="Descripción" Width="290" DisplayMemberBinding="{Binding Detail}"/>
+              <GridViewColumn Header="Estado" Width="200"><GridViewColumn.CellTemplate><DataTemplate>
+                <TextBlock Text="{Binding State}" TextWrapping="Wrap"/>
+              </DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
+            </GridView></ListView.View>
+          </ListView>
+        </DockPanel>
+      </TabItem>
       <TabItem Header="Actualizar">
         <DockPanel Margin="24,0,24,20">
-          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="Busca versiones nuevas con winget, el gestor de paquetes de Windows. Es la única sección que usa Internet, y algunos programas pedirán permiso de administrador."/>
+          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="Busca versiones nuevas con winget, el gestor de paquetes de Windows. Algunos programas pedirán permiso de administrador."/>
           <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
             <Button x:Name="UpdInstall" DockPanel.Dock="Right" Content="Actualizar" Style="{StaticResource Primary}"/>
             <Button x:Name="UpdSearch" DockPanel.Dock="Right" Content="Buscar" Style="{StaticResource Plain}" Margin="0,0,10,0"/>
@@ -252,10 +315,42 @@
           <ListView x:Name="UpdList" Style="{StaticResource Grid}">
             <ListView.View><GridView>
               <GridViewColumn Width="34" CellTemplate="{StaticResource FileCheck}"/>
-              <GridViewColumn Header="Nombre" Width="270" DisplayMemberBinding="{Binding Name}"/>
+              <GridViewColumn Header="Nombre" Width="250" DisplayMemberBinding="{Binding Name}"/>
               <GridViewColumn Header="Instalada" Width="110" DisplayMemberBinding="{Binding Current}"/>
               <GridViewColumn Header="Disponible" Width="110" DisplayMemberBinding="{Binding Available}"/>
-              <GridViewColumn Header="Estado" Width="210" DisplayMemberBinding="{Binding State}"/>
+              <GridViewColumn Header="Estado" Width="230"><GridViewColumn.CellTemplate><DataTemplate>
+                <TextBlock Text="{Binding State}" TextWrapping="Wrap"/>
+              </DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
+            </GridView></ListView.View>
+          </ListView>
+        </DockPanel>
+      </TabItem>
+      <TabItem x:Name="WinTab" Header="Windows y drivers">
+        <DockPanel Margin="24,0,24,20">
+          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="Actualizaciones y controladores del servicio oficial Windows Update. Los controladores solo se instalan si los marcas uno a uno."/>
+          <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <Button x:Name="WinInstall" DockPanel.Dock="Right" Content="Instalar" Style="{StaticResource Primary}"/>
+            <Button x:Name="WinSearch" DockPanel.Dock="Right" Content="Buscar" Style="{StaticResource Plain}" Margin="0,0,10,0"/>
+            <Button x:Name="WinMark" DockPanel.Dock="Right" Content="Marcar los de Windows" Style="{StaticResource Plain}" Margin="0,0,10,0"/>
+            <TextBlock x:Name="WinStatus" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0" AutomationProperties.LiveSetting="Polite"/>
+          </DockPanel>
+          <ListView x:Name="WinList" Style="{StaticResource Grid}">
+            <ListView.GroupStyle><GroupStyle><GroupStyle.HeaderTemplate><DataTemplate>
+              <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="6,10,0,4"/>
+            </DataTemplate></GroupStyle.HeaderTemplate></GroupStyle></ListView.GroupStyle>
+            <ListView.View><GridView>
+              <GridViewColumn Width="34"><GridViewColumn.CellTemplate><DataTemplate>
+                <CheckBox IsChecked="{Binding Selected, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanSelect}" AutomationProperties.Name="{Binding Name}"/>
+              </DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
+              <GridViewColumn Header="Actualización" Width="340"><GridViewColumn.CellTemplate><DataTemplate>
+                <TextBlock Text="{Binding Name}" TextWrapping="Wrap"/>
+              </DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
+              <GridViewColumn Header="Detalle" Width="180"><GridViewColumn.CellTemplate><DataTemplate>
+                <TextBlock Text="{Binding Detail}" TextWrapping="Wrap"/>
+              </DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
+              <GridViewColumn Header="Estado" Width="180"><GridViewColumn.CellTemplate><DataTemplate>
+                <TextBlock Text="{Binding State}" TextWrapping="Wrap"/>
+              </DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
             </GridView></ListView.View>
           </ListView>
         </DockPanel>
