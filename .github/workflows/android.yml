@@ -38,6 +38,8 @@ jobs:
     needs: apk
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      ANDROID_AVD_HOME: /home/runner/.android/avd
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -47,6 +49,7 @@ jobs:
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          mkdir -p "$ANDROID_AVD_HOME"
           tools=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin | tail -1)
           yes | "$tools/sdkmanager" --install emulator platform-tools "system-images;android-35;google_apis;x86_64" > /dev/null
           echo no | "$tools/avdmanager" create avd -n netto -k "system-images;android-35;google_apis;x86_64" -d pixel_6
@@ -54,8 +57,18 @@ jobs:
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
       - name: Recorrer la aplicación
         run: |
-          emulator -avd netto -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > /dev/null 2>&1 &
-          timeout 400 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { echo "::error::El Android virtual no arranca."; exit 1; }
+          emulator -avd netto -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulador.txt 2>&1 &
+          pid=$!
+          for _ in $(seq 150); do
+            [ "$(adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ] && break
+            kill -0 $pid 2> /dev/null || break
+            sleep 2
+          done
+          if [ "$(adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" != 1 ]; then
+            echo "::error::El Android virtual no arranca. $(tail -5 emulador.txt | tr '\n' ' ')"
+            cat emulador.txt
+            exit 1
+          fi
           sleep 10
           adb shell settings put global window_animation_scale 0
           adb shell settings put global transition_animation_scale 0
