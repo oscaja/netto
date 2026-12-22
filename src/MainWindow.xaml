@@ -73,10 +73,14 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="TabItem">
-            <Border x:Name="B" Padding="16,8" Margin="12,0,0,2" CornerRadius="5" Background="Transparent" MinWidth="156">
-              <TextBlock x:Name="T" Text="{TemplateBinding Header}"/>
-            </Border>
+            <StackPanel>
+              <TextBlock x:Name="G" Text="{TemplateBinding Tag}" FontSize="12" Foreground="#55626F" Margin="16,8,0,3" IsHitTestVisible="False"/>
+              <Border x:Name="B" Padding="16,4" Margin="12,0,0,1" CornerRadius="5" Background="Transparent" MinWidth="156">
+                <TextBlock x:Name="T" Text="{TemplateBinding Header}"/>
+              </Border>
+            </StackPanel>
             <ControlTemplate.Triggers>
+              <Trigger Property="Tag" Value="{x:Null}"><Setter TargetName="G" Property="Visibility" Value="Collapsed"/></Trigger>
               <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="#E3E8EC"/></Trigger>
               <Trigger Property="IsSelected" Value="True">
                 <Setter TargetName="B" Property="Background" Value="#D3E3E9"/>
@@ -190,7 +194,7 @@
     </StackPanel>
 
     <TabControl x:Name="Tabs" TabStripPlacement="Left" Background="Transparent" BorderThickness="0" Padding="0">
-      <TabItem x:Name="RevTab" Header="Revisión">
+      <TabItem x:Name="RevTab" Header="Revisión" Tag="1. Revisar">
         <DockPanel Margin="24,0,24,20">
           <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="Comprueba el equipo de una vez y te lleva a lo que necesita atención. No cambia nada."/>
           <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
@@ -202,6 +206,110 @@
               <ItemsControl x:Name="RevList" Focusable="False" ItemTemplate="{StaticResource ReviewRow}"/>
             </Border>
           </ScrollViewer>
+        </DockPanel>
+      </TabItem>
+      <TabItem x:Name="SecTab" Header="Seguridad">
+        <DockPanel Margin="24,0,24,20">
+          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="Protecciones de Windows. Netto solo las consulta: los cambios se hacen en Windows."/>
+          <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <Button x:Name="SecRefresh" DockPanel.Dock="Right" Content="Volver a comprobar" Style="{StaticResource Plain}"/>
+            <Button x:Name="SecOpen" DockPanel.Dock="Right" Content="Seguridad de Windows" Style="{StaticResource Plain}" Margin="0,0,10,0"/>
+            <TextBlock x:Name="SecStatus" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0" AutomationProperties.LiveSetting="Polite"/>
+          </DockPanel>
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <Border Background="White" BorderBrush="#D5DBE1" BorderThickness="1" CornerRadius="6" Margin="0,0,8,0" VerticalAlignment="Top">
+              <ItemsControl x:Name="SecList" Focusable="False" ItemTemplate="{StaticResource CheckInfoRow}"/>
+            </Border>
+          </ScrollViewer>
+        </DockPanel>
+      </TabItem>
+      <TabItem x:Name="FalTab" Header="Fallos">
+        <DockPanel Margin="24,0,24,20">
+          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="Pantallazos, apagados inesperados, programas y discos con errores en los últimos 30 días."/>
+          <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <Button x:Name="FalRefresh" DockPanel.Dock="Right" Content="Volver a comprobar" Style="{StaticResource Plain}"/>
+            <Button x:Name="FalOpen" DockPanel.Dock="Right" Content="Historial de Windows" Style="{StaticResource Plain}" Margin="0,0,10,0"/>
+            <TextBlock x:Name="FalStatus" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0" AutomationProperties.LiveSetting="Polite"/>
+          </DockPanel>
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <Border Background="White" BorderBrush="#D5DBE1" BorderThickness="1" CornerRadius="6" Margin="0,0,8,0" VerticalAlignment="Top">
+              <ItemsControl x:Name="FalList" Focusable="False" ItemTemplate="{StaticResource CheckInfoRow}"/>
+            </Border>
+          </ScrollViewer>
+        </DockPanel>
+      </TabItem>
+      <TabItem x:Name="WinTab" Header="Windows y drivers" Tag="2. Actualizar">
+        <DockPanel Margin="24,0,24,20">
+          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="Actualizaciones y controladores del servicio oficial Windows Update. Los controladores solo se instalan si los marcas uno a uno."/>
+          <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <Button x:Name="WinInstall" DockPanel.Dock="Right" Content="Instalar" Style="{StaticResource Primary}"/>
+            <Button x:Name="WinSearch" DockPanel.Dock="Right" Content="Buscar" Style="{StaticResource Plain}" Margin="0,0,10,0"/>
+            <Button x:Name="WinMark" DockPanel.Dock="Right" Content="Marcar los de Windows" Style="{StaticResource Plain}" Margin="0,0,10,0"/>
+            <TextBlock x:Name="WinStatus" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0" AutomationProperties.LiveSetting="Polite"/>
+          </DockPanel>
+          <ListView x:Name="WinList" Style="{StaticResource Grid}">
+            <ListView.GroupStyle><GroupStyle><GroupStyle.HeaderTemplate><DataTemplate>
+              <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="6,10,0,4"/>
+            </DataTemplate></GroupStyle.HeaderTemplate></GroupStyle></ListView.GroupStyle>
+            <ListView.View><GridView>
+              <GridViewColumn Width="34"><GridViewColumn.CellTemplate><DataTemplate>
+                <CheckBox IsChecked="{Binding Selected, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanSelect}" AutomationProperties.Name="{Binding Name}"/>
+              </DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
+              <GridViewColumn Header="Actualización" Width="340"><GridViewColumn.CellTemplate><DataTemplate>
+                <TextBlock Text="{Binding Name}" TextWrapping="Wrap"/>
+              </DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
+              <GridViewColumn Header="Detalle" Width="180"><GridViewColumn.CellTemplate><DataTemplate>
+                <TextBlock Text="{Binding Detail}" TextWrapping="Wrap"/>
+              </DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
+              <GridViewColumn Header="Estado" Width="180"><GridViewColumn.CellTemplate><DataTemplate>
+                <TextBlock Text="{Binding State}" TextWrapping="Wrap"/>
+              </DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
+            </GridView></ListView.View>
+          </ListView>
+        </DockPanel>
+      </TabItem>
+      <TabItem Header="Aplicaciones">
+        <DockPanel Margin="24,0,24,20">
+          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="Busca versiones nuevas con winget, el gestor de paquetes de Windows. Algunos programas pedirán permiso de administrador."/>
+          <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <Button x:Name="UpdInstall" DockPanel.Dock="Right" Content="Actualizar" Style="{StaticResource Primary}"/>
+            <Button x:Name="UpdSearch" DockPanel.Dock="Right" Content="Buscar" Style="{StaticResource Plain}" Margin="0,0,10,0"/>
+            <Button x:Name="UpdMark" DockPanel.Dock="Right" Content="Marcar todos" Style="{StaticResource Plain}" Margin="0,0,10,0"/>
+            <TextBlock x:Name="UpdStatus" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0" AutomationProperties.LiveSetting="Polite"/>
+          </DockPanel>
+          <ListView x:Name="UpdList" Style="{StaticResource Grid}">
+            <ListView.View><GridView>
+              <GridViewColumn Width="34" CellTemplate="{StaticResource FileCheck}"/>
+              <GridViewColumn Header="Nombre" Width="250" DisplayMemberBinding="{Binding Name}"/>
+              <GridViewColumn Header="Instalada" Width="110" DisplayMemberBinding="{Binding Current}"/>
+              <GridViewColumn Header="Disponible" Width="110" DisplayMemberBinding="{Binding Available}"/>
+              <GridViewColumn Header="Estado" Width="230"><GridViewColumn.CellTemplate><DataTemplate>
+                <TextBlock Text="{Binding State}" TextWrapping="Wrap"/>
+              </DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
+            </GridView></ListView.View>
+          </ListView>
+        </DockPanel>
+      </TabItem>
+      <TabItem Header="Programas" Tag="3. Limpiar">
+        <DockPanel Margin="24,0,24,20">
+          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="Abre el desinstalador del propio programa. Las aplicaciones de Microsoft Store no aparecen aquí."/>
+          <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+            <TextBlock Text="Filtrar" VerticalAlignment="Center" Margin="0,0,10,0"/>
+            <TextBox x:Name="AppFilter" Padding="6,7" AutomationProperties.Name="Filtrar programas"/>
+          </DockPanel>
+          <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <Button x:Name="AppRemove" DockPanel.Dock="Right" Content="Desinstalar" Style="{StaticResource Primary}" IsEnabled="False"/>
+            <Button x:Name="AppReload" DockPanel.Dock="Right" Content="Actualizar lista" Style="{StaticResource Plain}" Margin="0,0,10,0"/>
+            <TextBlock x:Name="AppStatus" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0"/>
+          </DockPanel>
+          <ListView x:Name="AppList" Style="{StaticResource Grid}" SelectionMode="Single">
+            <ListView.View><GridView>
+              <GridViewColumn Header="Nombre" Width="300" DisplayMemberBinding="{Binding Name}"/>
+              <GridViewColumn Header="Editor" Width="200" DisplayMemberBinding="{Binding Publisher}"/>
+              <GridViewColumn Header="Versión" Width="130" DisplayMemberBinding="{Binding Version}"/>
+              <GridViewColumn Header="Tamaño" Width="90" DisplayMemberBinding="{Binding SizeText}"/>
+            </GridView></ListView.View>
+          </ListView>
         </DockPanel>
       </TabItem>
       <TabItem Header="Limpieza">
@@ -236,25 +344,36 @@
     </ScrollViewer>
         </DockPanel>
       </TabItem>
-      <TabItem x:Name="SpdTab" Header="Acelerar">
+      <TabItem x:Name="MapTab" Header="Mapa del disco">
         <DockPanel Margin="24,0,24,20">
-          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="Qué puede estar frenando el equipo y ajustes que puedes apagar para aligerarlo. Todo se puede volver a activar."/>
-          <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
-            <Button x:Name="SpdRefresh" DockPanel.Dock="Right" Content="Volver a analizar" Style="{StaticResource Plain}"/>
-            <TextBlock x:Name="SpdStatus" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0" AutomationProperties.LiveSetting="Polite"/>
+          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="Qué carpetas ocupan más. Solo mide: aquí no se borra nada. Las cifras son aproximadas."/>
+          <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+            <Button x:Name="MapFolder" DockPanel.Dock="Right" Content="Elegir carpeta" Style="{StaticResource Plain}" Margin="10,0,0,0"/>
+            <Button x:Name="MapUp" DockPanel.Dock="Left" Content="Subir" Style="{StaticResource Plain}" Margin="0,0,12,0" IsEnabled="False"/>
+            <TextBlock x:Name="MapPath" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
           </DockPanel>
-          <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <StackPanel Margin="0,0,8,0">
-              <TextBlock Text="Diagnóstico" Foreground="#55626F" Margin="0,0,0,6"/>
-              <Border Background="White" BorderBrush="#D5DBE1" BorderThickness="1" CornerRadius="6">
-                <ItemsControl x:Name="SpdChecks" Focusable="False" ItemTemplate="{StaticResource CheckInfoRow}"/>
-              </Border>
-              <TextBlock Text="Funciones de Windows (desmarca las que no quieras)" Foreground="#55626F" Margin="0,18,0,6"/>
-              <Border Background="White" BorderBrush="#D5DBE1" BorderThickness="1" CornerRadius="6">
-                <ItemsControl x:Name="SpdTweaks" Focusable="False" ItemTemplate="{StaticResource TweakRow}"/>
-              </Border>
-            </StackPanel>
-          </ScrollViewer>
+          <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <Button x:Name="MapStart" DockPanel.Dock="Right" Content="Medir" Style="{StaticResource Primary}"/>
+            <Button x:Name="MapShow" DockPanel.Dock="Right" Content="Ver en el Explorador" Style="{StaticResource Plain}" Margin="0,0,10,0" IsEnabled="False"/>
+            <TextBlock x:Name="MapStatus" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0" AutomationProperties.LiveSetting="Polite"
+                       Text="Medir un disco entero puede tardar unos minutos."/>
+          </DockPanel>
+          <ListView x:Name="MapList" Style="{StaticResource Grid}" SelectionMode="Single">
+            <ListView.View><GridView>
+              <GridViewColumn Header="Carpeta" Width="300"><GridViewColumn.CellTemplate><DataTemplate>
+                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
+              </DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
+              <GridViewColumn Header="Parte" Width="210"><GridViewColumn.CellTemplate><DataTemplate>
+                <StackPanel Orientation="Horizontal">
+                  <ProgressBar Width="140" Height="10" Maximum="100" Value="{Binding Percent, Mode=OneWay}" Foreground="#0F5C73" Background="#E3E7EB" BorderThickness="0"
+                               VerticalAlignment="Center" AutomationProperties.Name="{Binding Name}"/>
+                  <TextBlock Text="{Binding PercentText}" Margin="8,0,0,0"/>
+                </StackPanel>
+              </DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
+              <GridViewColumn Header="Tamaño" Width="110" DisplayMemberBinding="{Binding SizeText}"/>
+              <GridViewColumn Header="Archivos" Width="100" DisplayMemberBinding="{Binding FilesText}"/>
+            </GridView></ListView.View>
+          </ListView>
         </DockPanel>
       </TabItem>
       <TabItem Header="Archivos grandes">
@@ -340,7 +459,7 @@
           </ListView>
         </DockPanel>
       </TabItem>
-      <TabItem Header="Inicio">
+      <TabItem Header="Inicio" Tag="4. Optimizar y reparar">
         <DockPanel Margin="24,0,24,20">
           <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="Programas que arrancan con Windows. Desmárcalos para que no lo hagan; no se borran y puedes volver a activarlos."/>
           <TextBlock x:Name="StartStatus" DockPanel.Dock="Bottom" Margin="0,12,0,0" TextWrapping="Wrap"/>
@@ -356,29 +475,48 @@
           </ListView>
         </DockPanel>
       </TabItem>
-      <TabItem Header="Programas">
+      <TabItem x:Name="SpdTab" Header="Acelerar">
         <DockPanel Margin="24,0,24,20">
-          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="Abre el desinstalador del propio programa. Las aplicaciones de Microsoft Store no aparecen aquí."/>
-          <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
-            <TextBlock Text="Filtrar" VerticalAlignment="Center" Margin="0,0,10,0"/>
-            <TextBox x:Name="AppFilter" Padding="6,7" AutomationProperties.Name="Filtrar programas"/>
-          </DockPanel>
+          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="Qué puede estar frenando el equipo y ajustes que puedes apagar para aligerarlo. Todo se puede volver a activar."/>
           <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
-            <Button x:Name="AppRemove" DockPanel.Dock="Right" Content="Desinstalar" Style="{StaticResource Primary}" IsEnabled="False"/>
-            <Button x:Name="AppReload" DockPanel.Dock="Right" Content="Actualizar lista" Style="{StaticResource Plain}" Margin="0,0,10,0"/>
-            <TextBlock x:Name="AppStatus" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0"/>
+            <Button x:Name="SpdRefresh" DockPanel.Dock="Right" Content="Volver a analizar" Style="{StaticResource Plain}"/>
+            <TextBlock x:Name="SpdStatus" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0" AutomationProperties.LiveSetting="Polite"/>
           </DockPanel>
-          <ListView x:Name="AppList" Style="{StaticResource Grid}" SelectionMode="Single">
-            <ListView.View><GridView>
-              <GridViewColumn Header="Nombre" Width="300" DisplayMemberBinding="{Binding Name}"/>
-              <GridViewColumn Header="Editor" Width="200" DisplayMemberBinding="{Binding Publisher}"/>
-              <GridViewColumn Header="Versión" Width="130" DisplayMemberBinding="{Binding Version}"/>
-              <GridViewColumn Header="Tamaño" Width="90" DisplayMemberBinding="{Binding SizeText}"/>
-            </GridView></ListView.View>
-          </ListView>
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,0,8,0">
+              <TextBlock Text="Diagnóstico" Foreground="#55626F" Margin="0,0,0,6"/>
+              <Border Background="White" BorderBrush="#D5DBE1" BorderThickness="1" CornerRadius="6">
+                <ItemsControl x:Name="SpdChecks" Focusable="False" ItemTemplate="{StaticResource CheckInfoRow}"/>
+              </Border>
+              <TextBlock Text="Funciones de Windows (desmarca las que no quieras)" Foreground="#55626F" Margin="0,18,0,6"/>
+              <Border Background="White" BorderBrush="#D5DBE1" BorderThickness="1" CornerRadius="6">
+                <ItemsControl x:Name="SpdTweaks" Focusable="False" ItemTemplate="{StaticResource TweakRow}"/>
+              </Border>
+            </StackPanel>
+          </ScrollViewer>
         </DockPanel>
       </TabItem>
-      <TabItem x:Name="InsTab" Header="Instalar">
+      <TabItem x:Name="TooTab" Header="Herramientas">
+        <DockPanel Margin="24,0,24,20">
+          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="Reparación y mantenimiento con las utilidades del propio Windows. Antes de ejecutar nada verás la orden exacta."/>
+          <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <TextBlock x:Name="TooStatus" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0" AutomationProperties.LiveSetting="Polite"/>
+          </DockPanel>
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,0,8,0">
+              <TextBlock Text="Reparar y mantener" Foreground="#55626F" Margin="0,0,0,6"/>
+              <Border Background="White" BorderBrush="#D5DBE1" BorderThickness="1" CornerRadius="6">
+                <ItemsControl x:Name="TooMaintenance" Focusable="False" ItemTemplate="{StaticResource ToolRow}"/>
+              </Border>
+              <TextBlock Text="Accesos directos a Windows" Foreground="#55626F" Margin="0,18,0,6"/>
+              <Border Background="White" BorderBrush="#D5DBE1" BorderThickness="1" CornerRadius="6">
+                <ItemsControl x:Name="TooShortcuts" Focusable="False" ItemTemplate="{StaticResource ToolRow}"/>
+              </Border>
+            </StackPanel>
+          </ScrollViewer>
+        </DockPanel>
+      </TabItem>
+      <TabItem x:Name="InsTab" Header="Instalar" Tag="Cuando lo necesites">
         <DockPanel Margin="24,0,24,20">
           <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="Instala aplicaciones con winget, el gestor de paquetes de Windows. Selecciona una fila para ver la orden que se ejecutará."/>
           <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
@@ -407,103 +545,22 @@
           </ListView>
         </DockPanel>
       </TabItem>
-      <TabItem Header="Actualizar">
+      <TabItem x:Name="TraTab" Header="Cambio de PC">
         <DockPanel Margin="24,0,24,20">
-          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="Busca versiones nuevas con winget, el gestor de paquetes de Windows. Algunos programas pedirán permiso de administrador."/>
+          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="Para formatear o estrenar equipo sin empezar de cero. No copia tus documentos, fotos ni contraseñas: guárdalos aparte."/>
           <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
-            <Button x:Name="UpdInstall" DockPanel.Dock="Right" Content="Actualizar" Style="{StaticResource Primary}"/>
-            <Button x:Name="UpdSearch" DockPanel.Dock="Right" Content="Buscar" Style="{StaticResource Plain}" Margin="0,0,10,0"/>
-            <Button x:Name="UpdMark" DockPanel.Dock="Right" Content="Marcar todos" Style="{StaticResource Plain}" Margin="0,0,10,0"/>
-            <TextBlock x:Name="UpdStatus" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0" AutomationProperties.LiveSetting="Polite"/>
-          </DockPanel>
-          <ListView x:Name="UpdList" Style="{StaticResource Grid}">
-            <ListView.View><GridView>
-              <GridViewColumn Width="34" CellTemplate="{StaticResource FileCheck}"/>
-              <GridViewColumn Header="Nombre" Width="250" DisplayMemberBinding="{Binding Name}"/>
-              <GridViewColumn Header="Instalada" Width="110" DisplayMemberBinding="{Binding Current}"/>
-              <GridViewColumn Header="Disponible" Width="110" DisplayMemberBinding="{Binding Available}"/>
-              <GridViewColumn Header="Estado" Width="230"><GridViewColumn.CellTemplate><DataTemplate>
-                <TextBlock Text="{Binding State}" TextWrapping="Wrap"/>
-              </DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
-            </GridView></ListView.View>
-          </ListView>
-        </DockPanel>
-      </TabItem>
-      <TabItem x:Name="WinTab" Header="Windows y drivers">
-        <DockPanel Margin="24,0,24,20">
-          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="Actualizaciones y controladores del servicio oficial Windows Update. Los controladores solo se instalan si los marcas uno a uno."/>
-          <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
-            <Button x:Name="WinInstall" DockPanel.Dock="Right" Content="Instalar" Style="{StaticResource Primary}"/>
-            <Button x:Name="WinSearch" DockPanel.Dock="Right" Content="Buscar" Style="{StaticResource Plain}" Margin="0,0,10,0"/>
-            <Button x:Name="WinMark" DockPanel.Dock="Right" Content="Marcar los de Windows" Style="{StaticResource Plain}" Margin="0,0,10,0"/>
-            <TextBlock x:Name="WinStatus" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0" AutomationProperties.LiveSetting="Polite"/>
-          </DockPanel>
-          <ListView x:Name="WinList" Style="{StaticResource Grid}">
-            <ListView.GroupStyle><GroupStyle><GroupStyle.HeaderTemplate><DataTemplate>
-              <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="6,10,0,4"/>
-            </DataTemplate></GroupStyle.HeaderTemplate></GroupStyle></ListView.GroupStyle>
-            <ListView.View><GridView>
-              <GridViewColumn Width="34"><GridViewColumn.CellTemplate><DataTemplate>
-                <CheckBox IsChecked="{Binding Selected, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanSelect}" AutomationProperties.Name="{Binding Name}"/>
-              </DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
-              <GridViewColumn Header="Actualización" Width="340"><GridViewColumn.CellTemplate><DataTemplate>
-                <TextBlock Text="{Binding Name}" TextWrapping="Wrap"/>
-              </DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
-              <GridViewColumn Header="Detalle" Width="180"><GridViewColumn.CellTemplate><DataTemplate>
-                <TextBlock Text="{Binding Detail}" TextWrapping="Wrap"/>
-              </DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
-              <GridViewColumn Header="Estado" Width="180"><GridViewColumn.CellTemplate><DataTemplate>
-                <TextBlock Text="{Binding State}" TextWrapping="Wrap"/>
-              </DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
-            </GridView></ListView.View>
-          </ListView>
-        </DockPanel>
-      </TabItem>
-      <TabItem x:Name="SecTab" Header="Seguridad">
-        <DockPanel Margin="24,0,24,20">
-          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="Protecciones de Windows. Netto solo las consulta: los cambios se hacen en Windows."/>
-          <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
-            <Button x:Name="SecRefresh" DockPanel.Dock="Right" Content="Volver a comprobar" Style="{StaticResource Plain}"/>
-            <Button x:Name="SecOpen" DockPanel.Dock="Right" Content="Seguridad de Windows" Style="{StaticResource Plain}" Margin="0,0,10,0"/>
-            <TextBlock x:Name="SecStatus" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0" AutomationProperties.LiveSetting="Polite"/>
-          </DockPanel>
-          <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <Border Background="White" BorderBrush="#D5DBE1" BorderThickness="1" CornerRadius="6" Margin="0,0,8,0" VerticalAlignment="Top">
-              <ItemsControl x:Name="SecList" Focusable="False" ItemTemplate="{StaticResource CheckInfoRow}"/>
-            </Border>
-          </ScrollViewer>
-        </DockPanel>
-      </TabItem>
-      <TabItem x:Name="FalTab" Header="Fallos">
-        <DockPanel Margin="24,0,24,20">
-          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="Pantallazos, apagados inesperados, programas y discos con errores en los últimos 30 días."/>
-          <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
-            <Button x:Name="FalRefresh" DockPanel.Dock="Right" Content="Volver a comprobar" Style="{StaticResource Plain}"/>
-            <Button x:Name="FalOpen" DockPanel.Dock="Right" Content="Historial de Windows" Style="{StaticResource Plain}" Margin="0,0,10,0"/>
-            <TextBlock x:Name="FalStatus" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0" AutomationProperties.LiveSetting="Polite"/>
-          </DockPanel>
-          <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <Border Background="White" BorderBrush="#D5DBE1" BorderThickness="1" CornerRadius="6" Margin="0,0,8,0" VerticalAlignment="Top">
-              <ItemsControl x:Name="FalList" Focusable="False" ItemTemplate="{StaticResource CheckInfoRow}"/>
-            </Border>
-          </ScrollViewer>
-        </DockPanel>
-      </TabItem>
-      <TabItem x:Name="TooTab" Header="Herramientas">
-        <DockPanel Margin="24,0,24,20">
-          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="Reparación y mantenimiento con las utilidades del propio Windows. Antes de ejecutar nada verás la orden exacta."/>
-          <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
-            <TextBlock x:Name="TooStatus" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0" AutomationProperties.LiveSetting="Polite"/>
+            <Button x:Name="TraCancel" DockPanel.Dock="Right" Content="Cancelar" Style="{StaticResource Plain}" Visibility="Collapsed"/>
+            <TextBlock x:Name="TraStatus" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0" MinHeight="37" AutomationProperties.LiveSetting="Polite"/>
           </DockPanel>
           <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="0,0,8,0">
-              <TextBlock Text="Reparar y mantener" Foreground="#55626F" Margin="0,0,0,6"/>
+              <TextBlock Text="Antes" Foreground="#55626F" Margin="0,0,0,6"/>
               <Border Background="White" BorderBrush="#D5DBE1" BorderThickness="1" CornerRadius="6">
-                <ItemsControl x:Name="TooMaintenance" Focusable="False" ItemTemplate="{StaticResource ToolRow}"/>
+                <ItemsControl x:Name="TraSave" Focusable="False" ItemTemplate="{StaticResource ToolRow}"/>
               </Border>
-              <TextBlock Text="Accesos directos a Windows" Foreground="#55626F" Margin="0,18,0,6"/>
+              <TextBlock Text="Después, en el equipo nuevo o recién formateado" Foreground="#55626F" Margin="0,18,0,6"/>
               <Border Background="White" BorderBrush="#D5DBE1" BorderThickness="1" CornerRadius="6">
-                <ItemsControl x:Name="TooShortcuts" Focusable="False" ItemTemplate="{StaticResource ToolRow}"/>
+                <ItemsControl x:Name="TraRestore" Focusable="False" ItemTemplate="{StaticResource ToolRow}"/>
               </Border>
             </StackPanel>
           </ScrollViewer>

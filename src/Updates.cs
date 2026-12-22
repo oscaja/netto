@@ -201,23 +201,15 @@ namespace Netto
         {
             string exe = FindExe();
             if (exe == null) throw new FileNotFoundException("winget no está instalado.");
-            var info = new ProcessStartInfo(exe, arguments)
-            {
-                UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, StandardOutputEncoding = Encoding.UTF8
-            };
-            using (var process = Process.Start(info))
-            using (ct.Register(() =>
-            {
-                try { process.Kill(); }
-                catch (InvalidOperationException) { }
-                catch (Win32Exception) { }
-            }))
-            {
-                output = process.StandardOutput.ReadToEnd();
-                process.WaitForExit();
-                ct.ThrowIfCancellationRequested();
-                return process.ExitCode;
-            }
+            return Command.Run(exe, arguments, Encoding.UTF8, ct, out output);
+        }
+
+        /// <summary>Guarda los identificadores de lo instalado que winget sabe volver a instalar.</summary>
+        public static void Export(string file, CancellationToken ct)
+        {
+            string output;
+            int code = Run("export --output \"" + file + "\" --source winget --disable-interactivity", ct, out output);
+            if (!File.Exists(file)) throw new InvalidOperationException(Describe(code));
         }
 
         public static List<AvailableUpdate> List(CancellationToken ct, out int unreadable)

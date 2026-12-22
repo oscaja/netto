@@ -173,6 +173,28 @@ namespace Netto
         public string File;
         public string Arguments;
 
+        /// <summary>Ejecuta un programa de consola sin ventana y espera a que termine. Al cancelar, lo cierra.</summary>
+        public static int Run(string exe, string arguments, System.Text.Encoding encoding, CancellationToken ct, out string output)
+        {
+            var info = new System.Diagnostics.ProcessStartInfo(exe, arguments)
+            {
+                UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, StandardOutputEncoding = encoding
+            };
+            using (var process = System.Diagnostics.Process.Start(info))
+            using (ct.Register(() =>
+            {
+                try { process.Kill(); }
+                catch (InvalidOperationException) { }
+                catch (System.ComponentModel.Win32Exception) { }
+            }))
+            {
+                output = process.StandardOutput.ReadToEnd();
+                process.WaitForExit();
+                ct.ThrowIfCancellationRequested();
+                return process.ExitCode;
+            }
+        }
+
         /// <summary>Separa ejecutable y argumentos sin pasar por cmd.exe. Devuelve null si no se entiende.</summary>
         public static Command Parse(string text)
         {

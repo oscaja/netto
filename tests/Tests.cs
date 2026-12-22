@@ -117,6 +117,7 @@ static class Tests
             TestRegistry(sandbox);
             TestSystemTools();
             TestHealth();
+            TestTransfer(root);
             if (Environment.GetEnvironmentVariable("NETTO_TEST_RECYCLE") == "1")
             {
                 string trash = Make(Path.Combine(sandbox, "netto-prueba-papelera.txt"), 0);
@@ -351,7 +352,58 @@ static class Tests
             && ReviewCheck.Pending(0, 2).Value == "Al día" && ReviewCheck.Pending(1, 0).Warning && !ReviewCheck.Cleanable(5).Warning && ReviewCheck.Cleanable(1L << 30).Warning,
             "revisión: resume cada apartado");
         string xaml = File.Exists(@"src\MainWindow.xaml") ? File.ReadAllText(@"src\MainWindow.xaml") : null;
-        Check(xaml != null && ReviewCheck.List().All(c => xaml.Contains("Header=\"" + c.Section + "\">")), "revisión: cada apartado lleva a una sección que existe");
+        Check(xaml != null && ReviewCheck.List().All(c => xaml.Contains("Header=\"" + c.Section + "\"")), "revisión: cada apartado lleva a una sección que existe");
+    }
+
+    static void TestTransfer(string root)
+    {
+        int skipped;
+        var apps = Transfer.ReadApps("{\"Sources\":[{\"SourceDetails\":{\"Name\":\"winget\"},\"Packages\":[{\"PackageIdentifier\":\"Mozilla.Firefox\"},{\"PackageIdentifier\":\"mozilla.firefox\"},"
+            + "{\"PackageIdentifier\":\"A.b\\\" --override x\"},{\"PackageIdentifier\":7},{}]},{\"SourceDetails\":{\"Name\":\"otro\"},\"Packages\":[{\"PackageIdentifier\":\"C.d\"}]}]}", out skipped);
+        Check(apps.Count == 1 && apps[0].Id == "Mozilla.Firefox" && skipped == 4, "copia: descarta identificadores peligrosos, repetidos y de otros orígenes");
+        int rejected = 0;
+        foreach (string bad in new[] { "", "no es json", "[]", "{}", "{\"Sources\":3}" })
+            try { Transfer.ReadApps(bad, out skipped); }
+            catch (InvalidDataException) { rejected++; }
+        Check(rejected == 5, "copia: rechaza archivos que no son una lista");
+
+        string dir = Path.Combine(root, "copia");
+        Directory.CreateDirectory(dir);
+        string first = Transfer.NewFolder(dir, new DateTime(2026, 1, 2)), second = Transfer.NewFolder(dir, new DateTime(2026, 1, 2));
+        Check(first.EndsWith("Netto-copia-2026-01-02") && second.EndsWith("-2") && Directory.Exists(second), "copia: nunca escribe sobre otra copia");
+        bool none = Transfer.FindDrivers(first) == null;
+        string package = Path.Combine(first, "drivers", "a.inf_1");
+        Directory.CreateDirectory(package);
+        File.WriteAllText(Path.Combine(package, "a.inf"), "");
+        File.WriteAllText(Path.Combine(first, Transfer.ModelFile), "Marca X");
+        string drivers = Path.Combine(first, "drivers");
+        Check(none && Transfer.FindDrivers(first) == drivers && Transfer.FindDrivers(drivers) == drivers && Transfer.SavedModel(drivers) == "Marca X" && Transfer.SavedModel(second) == null,
+            "copia: encuentra los controladores y su equipo");
+        var info = Transfer.RestoreDrivers("D:\\");
+        Check(info.Verb == "runas" && info.FileName.EndsWith("pnputil.exe") && File.Exists(info.FileName) && info.Arguments == "/add-driver \"D:\\*.inf\" /subdirs /install", "copia: orden de controladores");
+        if (Winget.FindExe() != null)
+        {
+            string file = Path.Combine(dir, "a b.json");
+            Winget.Export(file, CancellationToken.None);
+            Transfer.ReadApps(File.ReadAllText(file), out skipped);
+            Check(skipped == 0, "copia: lee lo que exporta winget");
+        }
+
+        string map = Path.Combine(root, "mapa"), sub = Path.Combine(map, "a", "b"), outside = Path.Combine(root, "mapa-fuera");
+        Directory.CreateDirectory(sub);
+        Directory.CreateDirectory(outside);
+        File.WriteAllBytes(Path.Combine(map, "1"), new byte[10]);
+        File.WriteAllBytes(Path.Combine(map, "a", "2"), new byte[200]);
+        File.WriteAllBytes(Path.Combine(sub, "3"), new byte[3000]);
+        File.WriteAllBytes(Path.Combine(outside, "4"), new byte[40000]);
+        MakeJunction(Path.Combine(map, "enlace"), outside);
+        var top = new DiskMap().Scan(map, CancellationToken.None);
+        Check(top.Bytes == 3210 && top.Files == 3 && top.OwnBytes == 10 && top.Folders.Count == 1 && top.Folders[0].Bytes == 3200, "mapa: suma las carpetas y no sigue enlaces");
+        Directory.Delete(Path.Combine(map, "enlace"));
+        bool cancelled = false, missing = false;
+        try { new DiskMap().Scan(map, new CancellationToken(true)); } catch (OperationCanceledException) { cancelled = true; }
+        try { new DiskMap().Scan(Path.Combine(root, "no-existe"), CancellationToken.None); } catch (UnauthorizedAccessException) { missing = true; }
+        Check(cancelled && missing, "mapa: se cancela y avisa si no puede leer");
     }
 
     static string Dump(string path)

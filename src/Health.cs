@@ -415,12 +415,6 @@ namespace Netto
             return new List<ReviewCheck>
             {
                 new ReviewCheck { Name = "Seguridad", Section = "Seguridad", Run = ct => Combine(Security.Check(), "Antivirus, cortafuegos, cifrado y arranque en orden.") },
-                new ReviewCheck { Name = "Actualizaciones de Windows", Section = "Windows y drivers", Run = ct =>
-                {
-                    var found = WindowsUpdates.Search();
-                    int required = found.Count(u => !u.IsDriver && !u.Optional);
-                    return Pending(required, found.Count - required);
-                } },
                 new ReviewCheck { Name = "Fallos de los últimos " + Failures.Days + " días", Section = "Fallos", Run = ct =>
                     Combine(Failures.Summarize(Failures.List()), "Ninguno grave ni repetido.") },
                 new ReviewCheck { Name = "Salud de los discos", Section = "Equipo", Run = ct =>
@@ -429,24 +423,30 @@ namespace Netto
                     if (disks.Count == 0) throw new InvalidOperationException("Windows no ha dado este dato.");
                     return Combine(disks, "Windows no detecta problemas en ellos.");
                 } },
-                new ReviewCheck { Name = "Espacio libre", Section = "Archivos grandes", Run = ct =>
+                new ReviewCheck { Name = "Actualizaciones de Windows", Section = "Windows y drivers", Run = ct =>
                 {
-                    var drive = new DriveInfo(Path.GetPathRoot(Environment.SystemDirectory));
-                    return Computer.SpaceAdvice(drive.AvailableFreeSpace, drive.TotalSize);
+                    var found = WindowsUpdates.Search();
+                    int required = found.Count(u => !u.IsDriver && !u.Optional);
+                    return Pending(required, found.Count - required);
                 } },
-                new ReviewCheck { Name = "Espacio que puedes liberar", Section = "Limpieza", Run = ct =>
-                    Cleanable(Catalog.Create().Where(c => c.SelectedByDefault && !c.NeedsAdmin).Sum(c => Cleaner.Scan(c, ct).Bytes)) },
-                new ReviewCheck { Name = "Programas de inicio", Section = "Inicio", Run = ct => Computer.StartupAdvice(StartupItems.List().Count(i => i.Enabled)) },
-                new ReviewCheck { Name = "Rendimiento", Section = "Acelerar", Run = ct =>
-                    Combine(Computer.Performance(), "Memoria, tiempo sin reiniciar y tipo de disco en orden.") },
-                new ReviewCheck { Name = "Aplicaciones por actualizar", Section = "Actualizar", Run = ct =>
+                new ReviewCheck { Name = "Aplicaciones por actualizar", Section = "Aplicaciones", Run = ct =>
                 {
                     if (Winget.FindExe() == null) throw new InvalidOperationException("Este equipo no tiene winget.");
                     int unreadable;
                     int count = Winget.List(ct, out unreadable).Count;
                     return count == 0 ? Row("Al día", "Todas las que winget reconoce.", false)
                         : Row(count == 1 ? "1 pendiente" : count + " pendientes", "Las versiones nuevas suelen corregir errores y fallos de seguridad.", true);
-                } }
+                } },
+                new ReviewCheck { Name = "Espacio que puedes liberar", Section = "Limpieza", Run = ct =>
+                    Cleanable(Catalog.Create().Where(c => c.SelectedByDefault && !c.NeedsAdmin).Sum(c => Cleaner.Scan(c, ct).Bytes)) },
+                new ReviewCheck { Name = "Espacio libre", Section = "Archivos grandes", Run = ct =>
+                {
+                    var drive = new DriveInfo(Path.GetPathRoot(Environment.SystemDirectory));
+                    return Computer.SpaceAdvice(drive.AvailableFreeSpace, drive.TotalSize);
+                } },
+                new ReviewCheck { Name = "Programas de inicio", Section = "Inicio", Run = ct => Computer.StartupAdvice(StartupItems.List().Count(i => i.Enabled)) },
+                new ReviewCheck { Name = "Rendimiento", Section = "Acelerar", Run = ct =>
+                    Combine(Computer.Performance(), "Memoria, tiempo sin reiniciar y tipo de disco en orden.") }
             };
         }
     }

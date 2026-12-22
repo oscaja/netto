@@ -108,6 +108,24 @@ namespace Netto
             status.Text = apps.Count + " aplicaciones propuestas. Busca para ver más.";
         }
 
+        /// <summary>Muestra las aplicaciones de una copia y marca las que faltan. Devuelve false si la sección está ocupada.</summary>
+        public async Task<bool> ShowCopyAsync(List<AppEntry> apps, int skipped)
+        {
+            if (working != null || installing || !search.IsEnabled) return false;
+            query.Text = "";
+            Show(apps);
+            back.Visibility = Visibility.Visible;
+            var loading = installed == null ? LoadInstalledAsync() : null; // antes de abrir la sección, que también lo pide
+            ((TabControl)window.FindName("Tabs")).SelectedItem = window.FindName("InsTab");
+            if (loading != null) await loading;
+            if (installed == null) return true; // el motivo ya está en pantalla
+            foreach (var row in rows) row.Selected = true; // las instaladas no se dejan marcar
+            int missing = rows.Count(r => r.Selected);
+            status.Text = (missing == 0 ? "Ya tienes todas las de la copia." : "Faltan " + missing + " de " + apps.Count + ". Desmarca las que no quieras.")
+                + (skipped > 0 ? " Se han descartado " + skipped + " que no son de winget." : "");
+            return true;
+        }
+
         async Task LoadInstalledAsync()
         {
             working = new CancellationTokenSource();

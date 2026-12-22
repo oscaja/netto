@@ -93,7 +93,8 @@ namespace Netto
             new StartupPage(Window, admin);
             new ProgramsPage(Window);
             new UpdatesPage(Window);
-            new InstallPage(Window);
+            new TransferPage(Window, new InstallPage(Window));
+            new MapPage(Window);
             new RegistryPage(Window, admin);
             new ReviewPage(Window);
             new ChecksPage(Window, "Sec", Security.Check, "Todo en orden.", new ProcessStartInfo("windowsdefender:") { UseShellExecute = true });

@@ -6,25 +6,29 @@ Navaja suiza para mantener Windows 10 y 11, de código abierto y portable: un so
 
 ## Qué hace
 
-| Sección | Función |
-| --- | --- |
-| Revisión | Comprueba todo el equipo con un clic y lleva a lo que necesita atención |
-| Limpieza | Temporales, informes de errores, caché, historial y cookies de navegadores, papelera, descargas de Windows Update |
-| Acelerar | Diagnostica qué frena el equipo y permite apagar animaciones, transparencias y otras funciones |
-| Archivos grandes | Localiza archivos de más de 100 MB |
-| Duplicados | Encuentra archivos con contenido idéntico |
-| Registro | Borra entradas que apuntan a archivos que ya no existen, con copia previa y restauración |
-| Inicio | Activa o desactiva programas que arrancan con Windows |
-| Programas | Abre el desinstalador de cada programa |
-| Instalar | Instala aplicaciones con winget, desde una lista propuesta o buscando |
-| Actualizar | Busca e instala versiones nuevas con winget |
-| Windows y drivers | Instala actualizaciones y controladores desde Windows Update |
-| Seguridad | Antivirus, cortafuegos, cifrado, arranque seguro, TPM y fin de soporte de Windows |
-| Fallos | Explica pantallazos, apagados inesperados y programas o discos con errores |
-| Herramientas | Repara Windows, comprueba discos, restablece la red, crea puntos de restauración y más |
-| Equipo | Componentes, salud de los discos y batería |
+El menú sigue el orden recomendado para un mantenimiento completo:
 
-Solo usan Internet Instalar, Actualizar (winget) y Windows y drivers (Windows Update). Reparar Windows, en Herramientas, también puede descargar archivos.
+| Paso | Sección | Función |
+| --- | --- | --- |
+| 1. Revisar | Revisión | Comprueba todo el equipo con un clic y lleva a lo que necesita atención |
+|  | Seguridad | Antivirus, cortafuegos, cifrado, arranque seguro, TPM y fin de soporte de Windows |
+|  | Fallos | Explica pantallazos, apagados inesperados y programas o discos con errores |
+| 2. Actualizar | Windows y drivers | Instala actualizaciones y controladores desde Windows Update |
+|  | Aplicaciones | Busca e instala versiones nuevas con winget |
+| 3. Limpiar | Programas | Abre el desinstalador de cada programa |
+|  | Limpieza | Temporales, informes de errores, caché, historial y cookies de navegadores, papelera, descargas de Windows Update |
+|  | Mapa del disco | Muestra qué carpetas ocupan más y permite recorrerlas |
+|  | Archivos grandes | Localiza archivos de más de 100 MB |
+|  | Duplicados | Encuentra archivos con contenido idéntico |
+|  | Registro | Borra entradas que apuntan a archivos que ya no existen, con copia previa y restauración |
+| 4. Optimizar y reparar | Inicio | Activa o desactiva programas que arrancan con Windows |
+|  | Acelerar | Diagnostica qué frena el equipo y permite apagar animaciones, transparencias y otras funciones |
+|  | Herramientas | Repara Windows, comprueba discos, restablece la red, crea puntos de restauración y más |
+| Cuando lo necesites | Instalar | Instala aplicaciones con winget, desde una lista propuesta o buscando |
+|  | Cambio de PC | Guarda la lista de aplicaciones y los controladores antes de formatear, y los recupera después |
+|  | Equipo | Componentes, salud de los discos y batería |
+
+Solo usan Internet Revisión, Windows y drivers (Windows Update), Aplicaciones, Instalar y Cambio de PC (winget). Reparar Windows, en Herramientas, también puede descargar archivos.
 
 ## Cómo evita borrar de más
 
