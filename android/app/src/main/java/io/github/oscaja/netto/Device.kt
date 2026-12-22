@@ -113,8 +113,8 @@ class Device(private val c: Context) {
             else -> "Sin datos" to "El fabricante no lo comunica."
         }
         rows += Info("Estado", health.first, health.second, health.first !in setOf("Buen estado", "Sin datos"))
-        if (int(BatteryManager.EXTRA_TEMPERATURE) > 0) rows += Info("Temperatura", "%.1f °C".format(degrees), if (degrees >= 45) "Está caliente. El calor es lo que más desgasta la batería." else "", degrees >= 45)
-        if (int(BatteryManager.EXTRA_VOLTAGE) > 0) rows += Info("Tensión", "%.2f V".format(int(BatteryManager.EXTRA_VOLTAGE) / 1000.0))
+        if (int(BatteryManager.EXTRA_TEMPERATURE) > 0) rows += Info("Temperatura", "%.1f °C".format(spanish, degrees), if (degrees >= 45) "Está caliente. El calor es lo que más desgasta la batería." else "", degrees >= 45)
+        if (int(BatteryManager.EXTRA_VOLTAGE) > 0) rows += Info("Tensión", "%.2f V".format(spanish, int(BatteryManager.EXTRA_VOLTAGE) / 1000.0))
         val cycles = if (Build.VERSION.SDK_INT >= 34) int(BatteryManager.EXTRA_CYCLE_COUNT) else -1
         rows += Info("Ciclos de carga", if (cycles > 0) "$cycles" else "Sin datos", if (cycles > 0) "Un ciclo equivale a gastar el 100 % de la batería." else "Hace falta Android 14 y que el fabricante lo comunique.")
         return rows

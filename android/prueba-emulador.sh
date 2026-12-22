@@ -3,16 +3,17 @@
 set -u
 P=io.github.oscaja.netto
 mkdir -p capturas
-fail() { echo "::error::$1"; adb logcat -d -b crash | head -12 | sed 's/^/::error::/'; exit 1; }
+seen() { dump | grep -oP '(?:text|content-desc)="\K[^"]+' | head -25 | tr '\n' '|'; }
+fail() { echo "::error::$1 Se ve: $(seen)"; shot fallo; adb shell dumpsys window | grep mCurrentFocus | sed 's/^/::error::/'; adb logcat -d -b crash | head -12 | sed 's/^/::error::/'; exit 1; }
 dump() { adb shell uiautomator dump /sdcard/v.xml > /dev/null 2>&1; adb exec-out cat /sdcard/v.xml; }
-sees() { for _ in $(seq 20); do dump | grep -qF "$1" && return 0; sleep 1; done; fail "No aparece «$1». Se ve: $(dump | grep -oP '(?<= text=")[^"]+' | head -20 | tr '\n' '|')"; }
+sees() { for _ in $(seq 20); do dump | grep -qF "$1" && return 0; sleep 1; done; fail "No aparece «$1»."; }
 tap() { # toca el primer elemento con ese texto exacto, bajando si hace falta
   for _ in $(seq 6); do
     local b; b=$(dump | grep -oP "text=\"\Q$1\E\"[^>]*bounds=\"\K[^\"]+" | head -1)
     if [ -n "$b" ]; then IFS='[],' read -r _ x1 y1 _ x2 y2 _ <<< "$b"; adb shell input tap $(((x1+x2)/2)) $(((y1+y2)/2)); sleep 2; return 0; fi
     adb shell input swipe 500 1500 500 700 300; sleep 1
   done
-  fail "No se puede tocar «$1»."
+  fail "No se puede tocar «$1» (línea ${BASH_LINENO[0]})."
 }
 shot() { adb exec-out screencap -p > "capturas/$1.png"; }
 back() { adb shell input keyevent BACK; sleep 1; }
