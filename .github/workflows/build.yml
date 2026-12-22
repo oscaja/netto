@@ -94,10 +94,11 @@ jobs:
             [Drawing.Graphics]::FromImage($b).CopyFromScreen(0, 0, 0, 0, $b.Size)
             $b.Save("$pwd\capturas\$name.png") }
           & $shot 'inicio'
-          & $invoke (& $by ([Windows.Automation.AutomationElement]::NameProperty) 'Red')
+          $red = New-Object Windows.Automation.AndCondition((New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::NameProperty, 'Red')), (New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::Button)))
+          & $invoke $w.FindFirst([Windows.Automation.TreeScope]::Descendants, $red)
           Start-Sleep 12
           $e = & $by $id 'EstStart'
-          $e.GetCurrentPattern([Windows.Automation.ScrollItemPattern]::Pattern) 2>$null | ForEach-Object { $_.ScrollIntoView() }
+          $e.SetFocus()
           & $invoke $e
           Start-Sleep 12
           $texts = 'EstTitle', 'EstText', 'EstStatus' | ForEach-Object { $t = & $by $id $_; if ($t) { $_ + '=' + $t.Current.Name } }
