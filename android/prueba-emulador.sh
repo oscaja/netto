@@ -31,7 +31,7 @@ tap "Seguridad"; sees "Parche de seguridad"; shot seguridad; back; back
 tap "3. Limpiar"; tap "Limpieza"; sees "Seleccionado:"; shot limpieza
 tap "Limpiar"; sees "¿Borrar 1 archivo?"; tap "Cancelar"
 adb shell ls /sdcard/Download/viejo.tmp > /dev/null || fail "Cancelar ha borrado."
-tap "Limpiar"; tap "Borrar"; sees "1 archivo borrados"
+tap "Limpiar"; tap "Borrar"; sees "1 archivo borrado"
 adb shell ls /sdcard/Download/viejo.tmp > /dev/null 2>&1 && fail "No se ha borrado el temporal."
 back
 tap "Archivos grandes"; sees "grande.bin"; shot grandes; back

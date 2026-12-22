@@ -112,6 +112,7 @@ class MainActivity : Activity() {
         stack.last().shown()
     }
 
+    @android.annotation.SuppressLint("GestureBackNavigation") // desde Android 13 lo atiende listenBack
     @Deprecated("Solo lo usa Android 12 y anteriores")
     override fun onBackPressed() = goBack()
 

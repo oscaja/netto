@@ -2,7 +2,8 @@
 <resources>
     <string name="app_name" translatable="false">Netto</string>
     <bool name="light">true</bool>
-    <style name="Netto" parent="android:Theme.DeviceDefault.DayNight">
+    <style name="Base" parent="android:Theme.DeviceDefault.Light"/>
+    <style name="Netto" parent="Base">
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowActionBar">false</item>
         <item name="android:windowBackground">@color/back</item>

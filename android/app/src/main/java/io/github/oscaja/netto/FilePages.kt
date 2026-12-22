@@ -55,7 +55,7 @@ abstract class GatedPage(a: MainActivity, title: String) : Page(a, title) {
 
     protected fun day(time: Long) = date(Instant.ofEpochMilli(time).atZone(ZoneId.systemDefault()).toLocalDate())
 
-    protected fun result(r: DeleteResult, verb: String) = count(r.done.size, "archivo", "archivos") + " $verb, ${bytes(r.bytes)}." +
+    protected fun result(r: DeleteResult, one: String, many: String = one) = count(r.done.size, "archivo $one", "archivos $many") + ", ${bytes(r.bytes)}." +
         if (r.failed > 0) " ${count(r.failed, "se ha dejado", "se han dejado")} porque ha cambiado o Android no lo permite." else ""
 
     protected fun toTrash(items: () -> List<Item>, asked: Int, status: TextView, done: () -> Unit) {
@@ -126,7 +126,7 @@ class CleanPage(a: MainActivity) : GatedPage(a, "Limpieza") {
         a.confirm("¿Borrar ${count(items.size, "archivo", "archivos")}?", "Se liberarán hasta ${bytes(items.sumOf { it.size })}. No se podrán recuperar.\n\n" + chosen.joinToString("\n") { "• ${it.name}: ${bytes(it.size)}" }, "Borrar") {
             status.text = "Limpiando…"
             ui.enable(clean, false)
-            a.work(cancel, { Storage.delete(items).also { if (it.done.isNotEmpty()) a.history.add("Limpieza: ${result(it, "borrados")}") } }, failed(status)) { analyze(result(it, "borrados")) }
+            a.work(cancel, { Storage.delete(items).also { if (it.done.isNotEmpty()) a.history.add("Limpieza: ${result(it, "borrado", "borrados")}") } }, failed(status)) { analyze(result(it, "borrado", "borrados")) }
         }
     }
 }
