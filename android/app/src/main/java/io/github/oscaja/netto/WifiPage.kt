@@ -43,9 +43,9 @@ class WifiPage(a: MainActivity) : GatedPage(a, "Analizador wifi") {
     override fun gate(): View = when {
         !scanner.wifiOn() -> ask("El wifi está apagado", "Enciéndelo para ver las redes cercanas.") { a.launch(Intent(Settings.ACTION_WIFI_SETTINGS)) }
         !scanner.permitted() -> ui.scroll(ui.column(ui.card(ui.column(ui.text("Netto necesita el permiso de ubicación", 17f, bold = true),
-            ui.hint("Android lo exige para ver las redes wifi cercanas, porque con ellas se puede saber dónde estás. Elige «Precisa» y «Mientras se usa la aplicación».\n\nNetto no lee tu posición ni envía las redes a ningún sitio."),
+            ui.hint("Android lo exige para ver las redes wifi cercanas, porque con ellas se puede saber dónde estás. En el aviso de Android elige «Precisa» y «Mientras se usa la aplicación».\n\nNetto no lee tu posición ni envía las redes a ningún sitio."),
             ui.button("Dar permiso", true) { a.requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), 1) },
-            ui.hint("Si al pulsar no aparece nada, Android ya no lo pregunta: actívalo en los ajustes de Netto."),
+            ui.hint("Si al pulsar no aparece nada, Android ya no lo pregunta: actívalo en los ajustes de Netto, en Permisos, Ubicación."),
             ui.button("Abrir ajustes de Netto") { a.launch(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${a.packageName}"))) }, gap = 12))))
         else -> ask("Enciende la ubicación", "Aunque Netto ya tiene permiso, Android oculta las redes cercanas mientras la ubicación está apagada. Puedes volver a apagarla después.") { a.launch(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) }
     }

@@ -16,6 +16,9 @@ import java.io.File
 import java.time.Instant
 import java.time.ZoneId
 
+/** Android frena algunos permisos en las aplicaciones que no vienen de una tienda. */
+const val RESTRICTED = "Si Android dice que es un ajuste restringido, abre Ajustes, Aplicaciones, Netto, toca el menú de tres puntos, elige «Permitir ajustes restringidos» y repite los pasos."
+
 /** Página que necesita un permiso: lo explica, y al volver de los Ajustes sigue sola. */
 abstract class GatedPage(a: MainActivity, title: String) : Page(a, title) {
     private lateinit var frame: FrameLayout
@@ -25,7 +28,7 @@ abstract class GatedPage(a: MainActivity, title: String) : Page(a, title) {
     protected open fun started() {}
 
     protected open fun gate(): View = ask("Netto necesita acceso a tus archivos",
-        "Sirve para medir lo que ocupan y quitar los que elijas. Netto no envía tus archivos a ningún sitio y siempre pregunta antes de borrar.\n\nAndroid no deja ver los datos internos de otras aplicaciones, tampoco con este permiso.") {
+        "Sirve para medir lo que ocupan y quitar los que elijas. Netto no envía tus archivos a ningún sitio y siempre pregunta antes de borrar.\n\nAndroid no deja ver los datos internos de otras aplicaciones, tampoco con este permiso.\n\n" + if (Build.VERSION.SDK_INT >= 30) "Al pulsar se abre un ajuste de Android: activa «Permitir acceso para gestionar todos los archivos» y vuelve a Netto con Atrás." else "Al pulsar, elige Permitir en el aviso de Android.") {
         if (Build.VERSION.SDK_INT >= 30) a.launch(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:${a.packageName}")))
         else a.requestPermissions(arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE, Manifest.permission.READ_EXTERNAL_STORAGE), 1)
     }
@@ -285,8 +288,7 @@ class AppsPage(a: MainActivity) : GatedPage(a, "Aplicaciones") {
 
     override fun allowed() = a.device.canReadUsage()
     override fun gate() = ask("Netto necesita ver el uso de las aplicaciones",
-        "Android solo dice cuánto ocupa cada aplicación y cuándo la usaste con el permiso «Acceso a datos de uso». Busca Netto en la lista que se abre y actívalo. Netto no guarda ni envía esos datos.\n\n" +
-        "Si Android dice que es un ajuste restringido, abre la información de Netto en Ajustes, toca el menú de tres puntos y elige «Permitir ajustes restringidos».") { a.launch(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }
+        "Android solo dice cuánto ocupa cada aplicación y cuándo la usaste con el permiso «Acceso a datos de uso». Netto no guarda ni envía esos datos.\n\n1. Al pulsar se abre una lista: busca Netto y tócalo.\n2. Activa «Permitir acceso a datos de uso».\n3. Vuelve a Netto con Atrás.\n\n" + RESTRICTED) { a.launch(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }
 
     override fun main(): View {
         status = ui.hint("Midiendo…")

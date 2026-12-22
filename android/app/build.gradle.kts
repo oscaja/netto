@@ -10,7 +10,7 @@ android {
         versionCode = 2
         versionName = "0.2.0"
     }
-    // La clave no está en el repositorio. Sin ella se compila igual, pero el APK queda sin firmar.
+    // La clave no está en el repositorio. Sin ella se firma con una provisional, solo para probar.
     val key = System.getenv("NETTO_KEYSTORE")
     if (key != null) signingConfigs.create("netto") {
         storeFile = file(key)
@@ -23,7 +23,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            signingConfig = signingConfigs.findByName("netto")
+            signingConfig = signingConfigs.findByName("netto") ?: signingConfigs.getByName("debug")
         }
     }
     compileOptions {

@@ -128,6 +128,9 @@ class NettoTest {
         val wide = net("A", -50, 36, Band.GHZ5, 80, 5210)
         for (c in listOf(36, 40, 44, 48)) assertEquals(1.0, Wifi.overlap(wide, Band.GHZ5.frequency(c)), 0.0)
         assertEquals(0.0, Wifi.overlap(wide, Band.GHZ5.frequency(52)), 0.0); assertEquals(149, Wifi.advise(listOf(wide), Band.GHZ5, null, null).best)
+        val low = net("B", -80, 48, Band.GHZ5)
+        assertTrue(Wifi.advise(listOf(net("A", -40, 36, Band.GHZ5), wide, low), Band.GHZ5, "Mía", 5180).text.endsWith("Si el tuyo tampoco, usa el 40."))
+        assertFalse("149" in Wifi.advise(listOf(low), Band.GHZ5, "Mía", 5180).text)
         assertEquals(0.25, Wifi.overlap(net("B", -50, 3), Band.GHZ2.frequency(6)), 0.001)
     }
 

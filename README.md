@@ -6,6 +6,8 @@ Navaja suiza para mantener Windows 10 y 11, de código abierto y portable: un so
 
 **[Descargar la última versión](https://github.com/oscaja/netto/releases/latest)**
 
+¿Buscas la de móvil? **[Netto para Android](android/README.md)**
+
 ## Qué hace
 
 Al abrir Netto eliges qué quieres hacer, y dentro de cada sección tienes el menú completo. Sigue el orden recomendado para un mantenimiento completo:

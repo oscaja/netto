@@ -45,10 +45,15 @@ object Wifi {
         fun over(channel: Int) = nets.count { overlap(it, band.frequency(channel)) > 0 }
         fun others(n: Int) = if (n == 0) "no lo usa ninguna otra red" else if (n == 1) "lo pisa 1 red" else "lo pisan $n redes"
         val current = ownFrequency?.takeIf { Band.of(it) == band }?.let(band::channel)
-        if (current == null) return Advice(band, best, null, false, "El más libre es el canal $best: ${others(over(best))}.")
-        val now = load(nets, band.frequency(current)); val then = load(nets, band.frequency(best))
+        val now = current?.let { load(nets, band.frequency(it)) } ?: 0.0
+        // Igual que en Windows: muchos routers vendidos en Europa no llegan a los canales 149 a 161.
+        val low = band.candidates.filter { it < 149 }.minBy { load(nets, band.frequency(it)) }
+        val other = if (band != Band.GHZ5 || best < 149 || best == current) "" else " Muchos routers europeos no ofrecen del 149 al 161. Si el tuyo tampoco, " +
+            (if (current != null && now < load(nets, band.frequency(low)) * 1.3) "sigue en el $current." else "usa el $low.")
+        if (current == null) return Advice(band, best, null, false, "El más libre es el canal $best: ${others(over(best))}.$other")
+        val then = load(nets, band.frequency(best))
         val change = current != best && now > 0 && now >= then * 1.3
-        return Advice(band, best, current, change, if (change) "Mejor el canal $best que el tuyo, el $current. El $best ${others(over(best))}; el tuyo ${others(over(current))}."
+        return Advice(band, best, current, change, if (change) "Mejor el canal $best que el tuyo, el $current. El $best ${others(over(best))}; el tuyo ${others(over(current))}.$other"
             else "Tu canal, el $current, ya es bueno: ${others(over(current))}.")
     }
 

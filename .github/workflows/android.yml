@@ -1,6 +1,9 @@
-# Compila y prueba Netto para Android. No publica nada.
+# Compila y prueba Netto para Android. Al llegar a main un número de versión nuevo, lo publica.
 name: android
 on:
+  push:
+    branches: [main]
+    paths: ["android/**", ".github/workflows/android.yml"]
   pull_request:
     paths: ["android/**", ".github/workflows/android.yml"]
   workflow_dispatch:
@@ -23,12 +26,12 @@ jobs:
       - name: Compilar, probar y revisar
         run: |
           set -o pipefail
-          if ! ./gradlew --console=plain testDebugUnitTest lintDebug assembleDebug assembleRelease 2>&1 | tee salida.txt; then
+          if ! ./gradlew --console=plain testDebugUnitTest lintDebug assembleRelease 2>&1 | tee salida.txt; then
             { grep -E '^e: |(^|[^a-z])error: |Error: |FAILED' salida.txt | head -6; grep -A12 'What went wrong' salida.txt | tr '\n' ' '; } | sed 's/^/::error::/'
             exit 1
           fi
           ls -l app/build/outputs/apk/*/*.apk
-          cp app/build/outputs/apk/debug/app-debug.apk Netto-Android-prueba.apk
+          cp app/build/outputs/apk/release/app-release.apk Netto-Android-prueba.apk
       - uses: actions/upload-artifact@v4
         with:
           name: Netto-Android-prueba
@@ -81,3 +84,57 @@ jobs:
         with:
           name: capturas
           path: capturas
+
+  release:
+    # La clave de firma solo se usa aquí, con el código que ya está en main.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: [apk, emulador]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ver si la versión es nueva
+        id: version
+        run: |
+          version=$(sed -nE 's/.*versionName = "([0-9]+\.[0-9]+\.[0-9]+)".*/\1/p' app/build.gradle.kts)
+          test -n "$version"
+          if gh release view "android-v$version" > /dev/null 2>&1; then echo "::notice::La $version ya está publicada."; exit 0; fi
+          if [ -z "$FIRMA" ]; then echo "::error::Falta el secreto NETTO_FIRMA: no se publica."; exit 1; fi
+          echo "nueva=$version" >> "$GITHUB_OUTPUT"
+        env:
+          FIRMA: ${{ secrets.NETTO_FIRMA }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+      - uses: actions/setup-java@v5
+        if: steps.version.outputs.nueva
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Firmar y publicar
+        if: steps.version.outputs.nueva
+        run: |
+          set -o pipefail
+          FIRMA=$(tr -d '[:space:]' <<< "$FIRMA")
+          export NETTO_KEYSTORE="$RUNNER_TEMP/netto.keystore" NETTO_KEYSTORE_PASSWORD="${FIRMA%%:*}"
+          echo "::add-mask::$NETTO_KEYSTORE_PASSWORD"
+          trap 'rm -f "$NETTO_KEYSTORE"' EXIT
+          base64 -d <<< "${FIRMA#*:}" > "$NETTO_KEYSTORE" || { echo "::error::El secreto NETTO_FIRMA está incompleto."; exit 1; }
+          unset FIRMA
+          ./gradlew --console=plain --no-daemon --no-configuration-cache assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk Netto.apk
+          signer=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+          "$signer" verify --min-sdk-version 26 --print-certs Netto.apk | tee firma.txt
+          grep -q "$HUELLA" firma.txt || { echo "::error::La firma no es la de Netto: no se publica."; exit 1; }
+          sha256sum Netto.apk > SHA256SUMS.txt
+          # Nunca como la última: la aplicación de Windows busca ahí sus actualizaciones.
+          gh release create "android-v$VERSION" Netto.apk SHA256SUMS.txt --latest=false --target "$GITHUB_SHA" --title "Netto para Android $VERSION" --notes-file NOVEDADES.md
+        env:
+          FIRMA: ${{ secrets.NETTO_FIRMA }}
+          HUELLA: 96fc7bd854b6fffdc1c41d2d30410469a87960175ff934891ed6d6dcee8e98d3
+          VERSION: ${{ steps.version.outputs.nueva }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

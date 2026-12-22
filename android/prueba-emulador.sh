@@ -45,6 +45,7 @@ tap "Papelera"; tap "Marcar todo"; tap "Recuperar"; sees "1 archivo recuperado."
 [ "$(adb shell 'ls /sdcard/Download/a.bin /sdcard/Documents/b.bin 2>/dev/null' | wc -l)" = 2 ] || fail "La papelera no ha devuelto el archivo."
 back; back
 tap "4. Batería y equipo"; tap "Batería"; sees "Temperatura"; shot bateria; back; tap "Equipo"; sees "Procesador"; back; back
+tap "Permisos"; sees "Ubicación precisa"; sees "Sin conceder"; shot permisos; back; adb shell input swipe 500 700 500 1500 300
 tap "Red y test de velocidad"; sees "Conclusión"; shot red
 echo "::notice::Red: $(dump | grep -oP '(?<= text=")[^"]+' | tr '\n' '|')"
 tap "Medir velocidad"; sleep 2
@@ -64,5 +65,6 @@ for _ in 1 2 3 4; do adb shell input swipe 500 1800 500 500 300; done; sleep 1; 
 echo "::notice::Redes: $(dump | grep -oP '(?<= text=")[^"]+' | tr '\n' '|')"
 sleep 40; sees "dBm"; back
 adb shell cmd uimode night yes; sleep 3; sees "¿Qué quieres hacer?"; shot oscuro
+adb shell cmd uimode night no; adb shell am start -a android.settings.APPLICATION_DETAILS_SETTINGS -d package:$P > /dev/null; sleep 3; shot icono
 [ -z "$(adb logcat -d -b crash | grep $P)" ] || fail "Netto se ha cerrado."
 echo "::notice::Netto ha recorrido todas las secciones en Android $(adb shell getprop ro.build.version.release)."

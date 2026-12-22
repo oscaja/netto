@@ -33,15 +33,45 @@ Versión de Netto para Android 8 y posteriores. Es una aplicación propia, no un
 - El canal recomendado es el que menos pisan las demás redes, contando más las que llegan con más fuerza. Solo aconseja cambiar si el tuyo está al menos un 30 % más cargado. No mide el tráfico de cada red, porque Android no lo comunica.
 - En 5 GHz no recomienda los canales 52 a 144, que comparten uso con radares.
 
+## Instalar
+
+1. Desde el móvil, descarga **Netto.apk**, de las [versiones publicadas](https://github.com/oscaja/netto/releases?q=android).
+2. Abre el archivo descargado. Android dirá que el navegador no puede instalar aplicaciones: toca **Ajustes**, activa **Permitir de esta fuente** y vuelve atrás.
+3. Toca **Instalar**. Si Google Play Protect avisa de que no conoce la aplicación, toca **Más detalles** y **Instalar de todas formas**. Avisa porque Netto no está en Google Play.
+4. Al terminar puedes desactivar **Permitir de esta fuente**.
+
+Si tenías una versión de prueba, desinstálala antes: llevaba otra firma.
+
 ## Permisos
 
-- **Acceso a todos los archivos**, para las secciones de archivos. Aun así, Android no deja ver `Android/data` ni `Android/obb`.
-- **Acceso a datos de uso**, para el tamaño y el último uso de las aplicaciones.
-- **Ver las aplicaciones instaladas** y **pedir su desinstalación**. Android siempre pregunta antes de quitar una.
+Ninguno es obligatorio. Netto los pide al entrar en la sección que los necesita, y en el botón **Permisos** de la pantalla de inicio ves cómo están. Los nombres de los ajustes pueden cambiar un poco según el fabricante.
 
-- **Ubicación precisa**, solo para el analizador wifi: Android la exige para ver las redes cercanas, y además debe estar encendida. Netto no lee tu posición ni envía las redes.
+| Permiso | Para qué | Sin él no funciona |
+| --- | --- | --- |
+| Acceso a todos los archivos | Medir lo que ocupan y quitar los que elijas | Limpieza, Archivos grandes, Duplicados, Papelera y las carpetas de Almacenamiento |
+| Acceso a datos de uso | Saber cuánto ocupa cada aplicación y cuándo la usaste | Aplicaciones, y el aviso de aplicaciones sin usar de Revisión |
+| Ubicación precisa | Android la exige para ver las redes wifi cercanas | Analizador wifi |
 
-El acceso a archivos, a datos de uso y a la ubicación se piden al entrar en la sección que los necesita; el resto de Netto funciona sin ellos.
+**Acceso a todos los archivos**
+
+1. En Netto, entra en **3. Limpiar**, **Limpieza** y toca **Dar permiso**.
+2. Activa **Permitir acceso para gestionar todos los archivos** y vuelve atrás. En Android 10 y anteriores basta con tocar **Permitir**.
+
+**Acceso a datos de uso**
+
+1. En Netto, entra en **3. Limpiar**, **Aplicaciones** y toca **Dar permiso**.
+2. Busca **Netto** en la lista, tócalo, activa **Permitir acceso a datos de uso** y vuelve atrás.
+3. Si Android dice que es un **ajuste restringido**, abre Ajustes, Aplicaciones, Netto, toca el menú de tres puntos, elige **Permitir ajustes restringidos** y repite el paso 2.
+
+**Ubicación precisa**
+
+1. En Netto, toca **Analizador wifi** y **Dar permiso**.
+2. Elige **Precisa** y **Mientras se usa la aplicación**.
+3. Enciende la ubicación del móvil. Puedes apagarla al terminar.
+
+Netto no lee tu posición ni envía tus archivos, tus aplicaciones o las redes que ve. Para quitar un permiso, abre Ajustes, Aplicaciones, Netto, Permisos. El de datos de uso se quita en la misma lista donde se dio.
+
+Netto también usa dos permisos que Android concede solo: ver las aplicaciones instaladas y pedir su desinstalación. Android siempre pregunta antes de quitar una.
 
 Al abrirse, Netto consulta en GitHub si hay una versión nueva y comprueba la red con 1.1.1.1, 8.8.8.8 y una página de prueba de Google. El test de velocidad usa los servidores de [LibreSpeed](https://librespeed.org) solo al pulsar el botón. No envía datos tuyos.
 
@@ -53,12 +83,11 @@ Hacen falta JDK 17 o posterior y el SDK de Android 36.
 ./gradlew testDebugUnitTest lintDebug assembleDebug
 ```
 
-Para firmar la versión definitiva se indican `NETTO_KEYSTORE` (ruta) y `NETTO_KEYSTORE_PASSWORD` como variables de entorno, y se compila con `assembleRelease`. La clave no debe subirse al repositorio.
+Sin más, `assembleRelease` firma con una clave provisional. Para usar otra se indican `NETTO_KEYSTORE` (ruta) y `NETTO_KEYSTORE_PASSWORD` como variables de entorno. La clave no debe subirse al repositorio.
 
 ## Publicar una versión
 
-La aplicación de Windows busca sus actualizaciones en la última versión publicada de este mismo repositorio. Por eso las de Android llevan la etiqueta `android-vX.Y.Z` y **nunca** se marcan como la última:
+1. Cambia `versionCode` y `versionName` en `app/build.gradle.kts` y escribe las novedades al principio de `NOVEDADES.md`.
+2. Pasa los cambios a `main`. GitHub compila, prueba en un Android virtual, firma con el secreto `NETTO_FIRMA` y, si ese número no está publicado, publica el APK. Si falta el secreto o la firma no es la de siempre, no publica nada.
 
-```
-gh release create android-v0.2.0 Netto.apk --latest=false --title "Netto para Android 0.2.0"
-```
+La aplicación de Windows busca sus actualizaciones en la última versión publicada de este mismo repositorio. Por eso las de Android llevan la etiqueta `android-vX.Y.Z` y **nunca** se marcan como la última.

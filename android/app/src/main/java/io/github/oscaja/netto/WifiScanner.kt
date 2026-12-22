@@ -73,7 +73,7 @@ class WifiScanner(private val c: Context) {
         return Link(i.ssid.orEmpty().removeSurrounding("\"").takeIf { it != WifiManager.UNKNOWN_SSID }.orEmpty(), i.bssid.orEmpty(), i.rssi, i.frequency, if (new) i.rxLinkSpeedMbps else -1, if (new) i.txLinkSpeedMbps else i.linkSpeed,
             if (Build.VERSION.SDK_INT >= 30) i.wifiStandard else 0,
             p?.linkAddresses?.map { it.address }?.let { a -> a.firstOrNull { it.address.size == 4 } ?: a.firstOrNull() }?.hostAddress.orEmpty(),
-            p?.routes?.firstOrNull { it.isDefaultRoute && it.gateway?.isAnyLocalAddress == false }?.gateway?.hostAddress.orEmpty(), p?.dnsServers?.joinToString { it.hostAddress.orEmpty() }.orEmpty())
+            p?.routes?.filter { it.isDefaultRoute && it.gateway?.isAnyLocalAddress == false }?.mapNotNull { it.gateway }?.minByOrNull { it.address.size }?.hostAddress.orEmpty(), p?.dnsServers?.joinToString { it.hostAddress.orEmpty() }.orEmpty())
     }
 
     private companion object { const val WIDTH_320 = 5 }
