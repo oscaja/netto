@@ -72,6 +72,47 @@ jobs:
             if ($ejemplo -eq '0' -and -not ($texts -match 'WifProblemTitle=.')) { throw 'El analizador no explica por que no hay wifi.' }
             if (-not $p.CloseMainWindow() -or -not $p.WaitForExit(15000)) { throw 'Netto no se ha cerrado bien.' }
           }
+      - name: Dispositivos y estabilidad se ven con datos de ejemplo
+        shell: powershell
+        run: |
+          Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing, System.Windows.Forms
+          mkdir capturas -Force | Out-Null
+          $env:NETTO_RED_EJEMPLO = '1'
+          # Un equipo que ya no esta y ninguno de los otros: los demas deben salir como nuevos.
+          mkdir "$env:LOCALAPPDATA\Netto" -Force | Out-Null
+          Set-Content "$env:LOCALAPPDATA\Netto\dispositivos.json" ('{"ejemplo":[{"Mac":"00:15:5D:00:00:09","Name":"Portatil","Address":"192.168.1.50","Seen":"' + (Get-Date -Format 'yyyy-MM-dd') + '","Known":true}]}')
+          $p = Start-Process dist\Netto.exe -PassThru
+          Start-Sleep 15
+          $p.Refresh()
+          $w = [Windows.Automation.AutomationElement]::FromHandle($p.MainWindowHandle)
+          $by = { param($prop, $value) $w.FindFirst([Windows.Automation.TreeScope]::Descendants, (New-Object Windows.Automation.PropertyCondition($prop, $value))) }
+          $id = [Windows.Automation.AutomationElement]::AutomationIdProperty
+          $invoke = { param($e) $e.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke() }
+          $shot = { param($name)
+            $r = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $b = New-Object Drawing.Bitmap $r.Width, $r.Height
+            [Drawing.Graphics]::FromImage($b).CopyFromScreen(0, 0, 0, 0, $b.Size)
+            $b.Save("$pwd\capturas\$name.png") }
+          & $shot 'inicio'
+          & $invoke (& $by ([Windows.Automation.AutomationElement]::NameProperty) 'Red')
+          Start-Sleep 12
+          $e = & $by $id 'EstStart'
+          $e.GetCurrentPattern([Windows.Automation.ScrollItemPattern]::Pattern) 2>$null | ForEach-Object { $_.ScrollIntoView() }
+          & $invoke $e
+          Start-Sleep 12
+          $texts = 'EstTitle', 'EstText', 'EstStatus' | ForEach-Object { $t = & $by $id $_; if ($t) { $_ + '=' + $t.Current.Name } }
+          "::notice::Estabilidad " + ($texts -join ' | ')
+          & $shot 'estabilidad'
+          (& $by $id 'DisTab').GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
+          Start-Sleep 2
+          & $invoke (& $by $id 'DisStart')
+          Start-Sleep 6
+          $found = 'DisTitle', 'DisStatus' | ForEach-Object { $t = & $by $id $_; if ($t) { $_ + '=' + $t.Current.Name } }
+          "::notice::Dispositivos " + ($found -join ' | ')
+          & $shot 'dispositivos'
+          if (-not ($texts -match 'EstTitle=Falla tu operador')) { throw 'La estabilidad no llega a su conclusion.' }
+          if (-not ($found -match 'DisTitle=2 equipos nuevos')) { throw 'No se avisa de los equipos nuevos.' }
+          if (-not $p.CloseMainWindow() -or -not $p.WaitForExit(15000)) { throw 'Netto no se ha cerrado bien.' }
       - uses: actions/upload-artifact@v4
         if: always()
         with:

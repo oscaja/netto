@@ -72,7 +72,8 @@ Al abrir Netto eliges qué quieres hacer, y dentro de cada sección tienes el me
 | 4. Optimizar y reparar | Inicio | Activa o desactiva programas, tareas y servicios de otros fabricantes que arrancan con Windows |
 |  | Acelerar | Diagnostica qué frena el equipo y permite apagar animaciones, transparencias y otras funciones |
 |  | Herramientas | Repara Windows, comprueba discos, restablece la red, crea puntos de restauración y más |
-| Cuando lo necesites | Red | Averigua si falla el equipo, el router, internet o el DNS, y mide la velocidad. También en la pantalla principal |
+| Cuando lo necesites | Red | Averigua si falla el equipo, el router, internet o el DNS, y mide la velocidad. También en la pantalla principal. Mide la estabilidad durante 3 o 15 minutos y dice si falla tu red o tu operador |
+|  | Dispositivos | Equipos conectados a tu red, con nombre, IP y fabricante, y aviso si aparece uno nuevo |
 |  | Analizador wifi | Redes cercanas, canales ocupados, canal recomendado y evolución de la señal |
 |  | Instalar | Instala aplicaciones con winget, desde una lista de más de 480 o buscando |
 |  | Cambio de PC | Guarda la lista de aplicaciones y los controladores antes de formatear, y los recupera después |
@@ -80,7 +81,7 @@ Al abrir Netto eliges qué quieres hacer, y dentro de cada sección tienes el me
 |  | Historial | Lo que Netto ha cambiado, en `Documentos\Netto\historial.txt` |
 |  | Actualizar Netto | Avisa de versiones nuevas y las instala si lo aceptas |
 
-Al abrirse, Netto consulta en GitHub si hay una versión nueva y comprueba la red con 1.1.1.1 y la página de prueba de Microsoft. Por lo demás, solo usan Internet Revisión, Windows y drivers (Windows Update), Aplicaciones, Instalar y Cambio de PC (winget), y Red (1.1.1.1 y la página de prueba de Microsoft). El test de velocidad usa los servidores públicos de [LibreSpeed](https://librespeed.org), solo al pulsar el botón, y gasta hasta unos 600 MB. Reparar Windows, en Herramientas, también puede descargar archivos.
+Al abrirse, Netto consulta en GitHub si hay una versión nueva y comprueba la red con 1.1.1.1 y la página de prueba de Microsoft. Por lo demás, solo usan Internet Revisión, Windows y drivers (Windows Update), Aplicaciones, Instalar y Cambio de PC (winget), y Red (1.1.1.1 y la página de prueba de Microsoft). La medida de estabilidad contacta cada segundo con 1.1.1.1 y 9.9.9.9 mientras está en marcha. El test de velocidad usa los servidores públicos de [LibreSpeed](https://librespeed.org), solo al pulsar el botón, y gasta hasta unos 600 MB. Reparar Windows, en Herramientas, también puede descargar archivos.
 
 ## Cómo evita borrar de más
 
@@ -120,6 +121,26 @@ Limpiar el registro libera muy poco espacio y no acelera el equipo, y Microsoft 
 - El canal recomendado es el que menos pisan las demás redes, contando su señal y su ancho. Tu red no se cuenta. Solo propone cambiar si el tuyo está al menos un 30 % más ocupado que el mejor.
 - En 5 GHz no recomienda los canales del 52 al 144, porque comparten uso con radares.
 
+## Dispositivos
+
+- Solo busca cuando lo pides, y solo en la red local a la que está conectado el PC. No contacta con internet.
+- Pregunta la dirección física de cada equipo (ARP) y su nombre (mDNS, SSDP y DNS). No prueba puertos ni contraseñas.
+- La lista de equipos conocidos se guarda solo en este PC, en `%LOCALAPPDATA%\Netto\dispositivos.json`, y **Olvidar la lista** la borra.
+- Un equipo en reposo puede no salir. Un móvil que cambia su dirección privada sale como nuevo.
+- Los fabricantes salen del registro público del IEEE, a través de [oui-data](https://github.com/silverwind/oui-data) (BSD-2).
+
+## Estabilidad de la conexión
+
+Cada segundo mide el router e internet a la vez. Si internet falla mientras el router responde bien, el problema está en el operador. Si falla el router, está en casa.
+
+| | Buena | Regular |
+| --- | --- | --- |
+| Sin respuesta | hasta 1 % | hasta 3 % |
+| Latencia al router / a internet | hasta 20 / 60 ms | hasta 50 / 150 ms |
+| Variación al router / a internet | hasta 15 / 20 ms | hasta 30 / 50 ms |
+
+Tres segundos seguidos sin respuesta cuentan como un corte, y con uno basta para que sea mala.
+
 ## Compilar
 
 No hay que instalar nada: usa el compilador de C# incluido en Windows.
@@ -147,7 +168,10 @@ El programa queda en `dist\Netto.exe`. El código usa C# 5, la versión que admi
 - `src/NetworkSpeed.cs`: test de velocidad.
 - `src/SelfUpdate.cs`: actualización del propio Netto.
 - `src/Wifi.cs`: lectura de redes wifi y canal recomendado.
-- `src/App.cs`, `src/HomePages.cs`, `src/HealthPages.cs`, `src/TransferPages.cs`, `src/HistoryPage.cs`, `src/SelfUpdatePage.cs`, `src/WifiPage.cs`, `src/Pages.cs`, `src/InstallPage.cs`, `src/SystemPages.cs`, `src/ToolPages.cs`, `src/MainWindow.xaml`: interfaz.
+- `src/Devices.cs`: equipos conectados a la red.
+- `src/Stability.cs`: medida de estabilidad.
+- `assets/fabricantes.gz`: fabricantes por dirección física. Se genera con `assets/fabricantes.py`.
+- `src/App.cs`, `src/HomePages.cs`, `src/HealthPages.cs`, `src/TransferPages.cs`, `src/HistoryPage.cs`, `src/SelfUpdatePage.cs`, `src/WifiPage.cs`, `src/NetworkPages.cs`, `src/Pages.cs`, `src/InstallPage.cs`, `src/SystemPages.cs`, `src/ToolPages.cs`, `src/MainWindow.xaml`: interfaz.
 - `tests/Tests.cs`: pruebas, dentro de una carpeta temporal y una clave de registro propias.
 
 ## Publicar una versión

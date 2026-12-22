@@ -120,6 +120,8 @@ static class Tests
             TestInstall();
             TestSelfUpdate(sandbox);
             TestWifi();
+            TestDevices(sandbox);
+            TestStability();
             TestRegistry(sandbox);
             TestSystemTools();
             TestHealth();
@@ -289,6 +291,97 @@ static class Tests
         var reading = Wifi.Read(false, CancellationToken.None);
         Console.WriteLine("        wifi en este equipo: " + reading.Problem + ", " + reading.Networks.Count + " redes");
         Check(reading.Problem != WifiProblem.Error && (reading.Problem != WifiProblem.None || reading.Adapter.Length > 0), "wifi: lee este equipo o explica por qué no");
+    }
+
+    static void TestDevices(string sandbox)
+    {
+        bool partial;
+        Func<string, System.Net.IPAddress> ip = System.Net.IPAddress.Parse;
+        var range = Devices.Range(ip("192.168.1.20"), ip("255.255.255.0"), out partial);
+        Check(range.Count == 254 && !partial && range[0].ToString() == "192.168.1.1" && range[253].ToString() == "192.168.1.254", "dispositivos: recorre solo la red propia");
+        range = Devices.Range(ip("10.1.2.3"), ip("255.0.0.0"), out partial);
+        Check(range.Count == 254 && partial && range[0].ToString() == "10.1.2.1", "dispositivos: limita las redes enormes");
+        range = Devices.Range(ip("10.1.2.3"), ip("255.255.252.0"), out partial);
+        Check(range.Count == 1022 && !partial && Devices.Range(ip("10.1.2.3"), ip("255.255.255.255"), out partial).Count == 0, "dispositivos: respeta la máscara");
+        Check(Devices.IsPrivate(ip("172.31.0.1")) && !Devices.IsPrivate(ip("172.32.0.1")) && !Devices.IsPrivate(ip("8.8.8.8")) && !Devices.IsPrivate(ip("::1")), "dispositivos: no busca en redes públicas");
+
+        string packed = @"assets\fabricantes.gz".Replace('\\', Path.DirectorySeparatorChar);
+        Dictionary<string, string> makers;
+        using (var file = File.OpenRead(packed)) makers = Devices.ReadMakers(file);
+        Check(makers.Count > 30000 && Devices.Maker("50:C7:BF:00:00:01", makers) == "TP-Link" && Devices.Maker("DA:A1:19:00:00:04", makers) == "Dirección privada" && Devices.Maker("", makers) == "", "dispositivos: reconoce fabricantes");
+
+        Check(Devices.CleanName("portatil.home.", "1.2.3.4") == "portatil" && Devices.CleanName("192.168.1.5", "192.168.1.5") == "" && Devices.CleanName("Tele del salón", "") == "Tele del salón"
+            && Devices.CleanName("a\u0007\u202Eb", "") == "ab" && Devices.CleanName(new string('x', 500), "").Length == 60 && Devices.CleanName(null, "") == "", "dispositivos: limpia los nombres");
+        Check(Devices.FriendlyName("<root><friendlyName>TV &amp; m&#225;s</friendlyName></root>") == "TV & más" && Devices.FriendlyName("<a>") == "", "dispositivos: lee el nombre de televisores y altavoces");
+
+        var query = Devices.NameQuery(ip("192.168.1.5"));
+        var answer = query.ToList();
+        answer[7] = 1;
+        answer.AddRange(new byte[] { 0xC0, 12, 0, 12, 0, 1, 0, 0, 0, 9, 0, 13, 5, 108, 97, 112, 116, 111, 5, 108, 111, 99, 97, 108, 0 });
+        Check(Devices.ReadAnswer(answer.ToArray()) == "lapto.local", "dispositivos: entiende la respuesta con el nombre");
+        bool safe = Devices.ReadAnswer(query) == "" && Devices.ReadAnswer(new byte[0]) == "" && Devices.ReadAnswer(new byte[] { 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0xC0, 12 }) == "";
+        for (int cut = 0; cut < answer.Count; cut++) Devices.ReadAnswer(answer.Take(cut).ToArray());
+        Check(safe, "dispositivos: no falla con respuestas mal formadas");
+
+        string before = Devices.FilePath;
+        Devices.FilePath = Path.Combine(sandbox, "red", "dispositivos.json");
+        try
+        {
+            var scan = new DeviceScan { NetworkId = "casa" };
+            scan.Devices.Add(new Device { Mac = "A", Address = "192.168.1.1", Router = true });
+            scan.Devices.Add(new Device { Mac = "B", Address = "192.168.1.10", Name = "tele" });
+            bool first;
+            var day = new DateTime(2026, 5, 1);
+            var list = Devices.Remember(scan, day, out first);
+            Check(first && list.All(e => e.State == DeviceState.Present), "dispositivos: la primera búsqueda no da avisos");
+            scan.Devices[1] = new Device { Mac = "C", Address = "192.168.1.9" };
+            list = Devices.Remember(scan, day.AddDays(1), out first);
+            Check(!first && list[0].State == DeviceState.New && list[0].Device.Mac == "C" && list.Last().State == DeviceState.Away && list.Last().Device.Name == "tele" && list.Last().Seen == "2026-05-01", "dispositivos: avisa del nuevo y recuerda el ausente");
+            Check(Devices.Remember(scan, day.AddDays(2), out first)[0].State == DeviceState.New, "dispositivos: sigue siendo nuevo hasta que lo aceptas");
+            Devices.AcceptAll("casa");
+            list = Devices.Remember(scan, day.AddDays(60), out first);
+            Check(list.Count == 2 && list.All(e => e.State == DeviceState.Present), "dispositivos: acepta el nuevo y oculta el que falta hace más de 30 días");
+            scan.NetworkId = "trabajo";
+            Devices.Remember(scan, day, out first);
+            Check(first, "dispositivos: separa cada red");
+            File.WriteAllText(Devices.FilePath, "{roto");
+            Devices.Remember(scan, day, out first);
+            Devices.Forget();
+            Devices.Forget();
+            Check(first && !File.Exists(Devices.FilePath), "dispositivos: aguanta un archivo estropeado y lo olvida todo");
+        }
+        finally { Devices.FilePath = before; }
+
+        var network = LocalNetwork.Find();
+        Console.WriteLine("        red de este equipo: " + network.Address + " / " + network.Mask + ", router " + network.Gateway + ", wifi " + network.Wifi + ", vpn " + network.Vpn);
+        if (network.Address != null && Path.DirectorySeparatorChar == '\\') Console.WriteLine("        dirección física del router: " + (network.Gateway == null ? "" : Devices.Ask(network.Gateway, network.Address)));
+        Check(network.Address == null || network.Mask != null, "dispositivos: encuentra la red de este equipo");
+    }
+
+    static List<StabilitySample> Samples(int count, Func<int, int> router, Func<int, int> internet)
+    {
+        return Enumerable.Range(0, count).Select(i => new StabilitySample { Router = router(i), Internet = internet(i) }).ToList();
+    }
+
+    static void TestStability()
+    {
+        var stats = ProbeStats.From(new[] { 10, 20, -1, -1, 10, -1, -1, -1, -1, 30 });
+        Check(stats.Lost == 6 && stats.Cuts == 1 && stats.LongestCut == 4 && stats.Latency == 20 && stats.Jitter == 13, "estabilidad: cortes, latencia y variación");
+        Check(ProbeStats.From(new int[0]).Lost == 0 && ProbeStats.From(new[] { -1 }).Silent, "estabilidad: series vacías");
+        Func<List<StabilitySample>, bool, string> title = (samples, wifi) => Stability.Analyze(samples, wifi).Title;
+        Func<int, int> good = i => 5, fine = i => 20;
+        Check(Stability.Analyze(Samples(19, good, fine), true) == null, "estabilidad: no concluye con pocas medidas");
+        Check(title(Samples(180, good, fine), true) == "Conexión estable" && title(Samples(180, i => i % 2 * 90, fine), true) == "Conexión estable" && title(Samples(180, i => -1, fine), true) == "Conexión estable", "estabilidad: un router lento con internet bien no es un fallo");
+        Check(title(Samples(180, good, i => i > 100 && i < 110 ? -1 : 20), true) == "Falla tu operador" && title(Samples(180, good, i => 100), true) == "Tu operador va justo", "estabilidad: señala al operador");
+        Func<int, int> cut = i => i > 100 && i < 110 ? -1 : 10;
+        Check(title(Samples(180, cut, cut), true) == "Falla tu wifi" && title(Samples(180, cut, cut), false) == "Falla tu cable o tu router" && title(Samples(180, i => 30, i => 80), true) == "Tu wifi va justo" && title(Samples(180, i => 30, i => 80), false) == "Tu cable o tu router van justos", "estabilidad: señala la red de casa");
+        Check(title(Samples(180, cut, i => i > 100 && i < 130 ? -1 : 20), true) == "Fallan tu wifi y tu operador", "estabilidad: distingue los dos fallos");
+        Check(title(Samples(180, i => -1, i => -1), false) == "Sin conexión" && title(Samples(180, i => -1, cut), true) == "No se sabe dónde falla", "estabilidad: sin datos del router");
+        var real = new List<StabilitySample>();
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        Stability.RunAsync(LocalNetwork.Find().Gateway, 3, CancellationToken.None, real.Add).Wait();
+        Console.WriteLine("        medidas en este equipo: " + string.Join(", ", real.Select(s => s.Router + "/" + s.Internet)));
+        Check(real.Count == 3 && watch.ElapsedMilliseconds > 1500 && watch.ElapsedMilliseconds < 12000, "estabilidad: mide una vez por segundo");
     }
 
     static void TestSelfUpdate(string sandbox)
@@ -463,7 +556,7 @@ static class Tests
             "revisión: resume cada apartado");
         string xaml = File.Exists(@"src\MainWindow.xaml") ? File.ReadAllText(@"src\MainWindow.xaml") : null;
         var cards = xaml == null ? new List<string>() : System.Text.RegularExpressions.Regex.Matches(xaml, "<Button[^>]* Tag=\"([^\"{]+)\"").Cast<System.Text.RegularExpressions.Match>().Select(m => m.Groups[1].Value).ToList();
-        Check(cards.Count == 12 && cards.All(c => xaml.Contains("Header=\"" + c + "\"")), "inicio de la app: cada botón lleva a una sección que existe");
+        Check(cards.Count == 13 && cards.All(c => xaml.Contains("Header=\"" + c + "\"")), "inicio de la app: cada botón lleva a una sección que existe");
         Check(xaml != null && ReviewCheck.List().All(c => xaml.Contains("Header=\"" + c.Section + "\"")), "revisión: cada apartado lleva a una sección que existe");
     }
 
