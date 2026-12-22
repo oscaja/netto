@@ -51,6 +51,16 @@ if dump | grep -qF "¿Medir con datos limitados?"; then tap "Medir"; fi
 sleep 35; shot velocidad
 echo "::notice::Velocidad: $(dump | grep -oP '(?<= text=")[^"]+' | head -12 | tr '\n' '|')"
 back
+tap "Analizador wifi"; sees "Netto necesita el permiso de ubicación"; shot wifi-permiso; back
+adb shell pm grant $P android.permission.ACCESS_COARSE_LOCATION; adb shell pm grant $P android.permission.ACCESS_FINE_LOCATION
+adb shell cmd location set-location-enabled false; sleep 1
+tap "Analizador wifi"; sees "Enciende la ubicación"; back
+adb shell cmd location set-location-enabled true; sleep 1
+tap "Analizador wifi"; sees "Tu conexión"; sees "dBm"; sleep 5; shot wifi
+echo "::notice::Wifi: $(dump | grep -oP '(?:text|content-desc)="\K[^"]+' | tr '\n' '|')"
+for _ in 1 2 3 4; do adb shell input swipe 500 1800 500 500 300; done; sleep 1; shot wifi-redes
+echo "::notice::Redes: $(dump | grep -oP '(?<= text=")[^"]+' | tr '\n' '|')"
+sleep 40; sees "dBm"; back
 adb shell cmd uimode night yes; sleep 3; sees "¿Qué quieres hacer?"; shot oscuro
 [ -z "$(adb logcat -d -b crash | grep $P)" ] || fail "Netto se ha cerrado."
 echo "::notice::Netto ha recorrido todas las secciones en Android $(adb shell getprop ro.build.version.release)."

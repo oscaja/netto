@@ -104,4 +104,42 @@ class NettoTest {
         val h = History(File(root, "h.txt")); h.add("uno\nx"); h.add("dos")
         assertEquals(listOf("dos", "uno x"), h.read().map { it.second }); h.clear(); assertTrue(h.read().isEmpty())
     }
+
+    private fun net(name: String, dbm: Int, channel: Int, band: Band = Band.GHZ2, width: Int = 20, center: Int = band.frequency(channel)) = WifiNet(name, "$name$channel", dbm, band.frequency(channel), center, width, "", "", false, 0)
+
+    @Test fun `canales y bandas`() {
+        assertEquals(listOf(1, 13, 14), listOf(2412, 2472, 2484).map(Band.GHZ2::channel)); assertEquals(Band.GHZ5, Band.of(5180)); assertEquals(36, Band.GHZ5.channel(5180))
+        assertEquals(Band.GHZ6, Band.of(5955)); assertEquals(5, Band.GHZ6.channel(5975)); assertNull(Band.of(60000))
+        for (b in Band.entries) for (c in b.candidates) assertEquals(c, b.channel(b.frequency(c)))
+    }
+
+    @Test fun `recomienda el canal menos cargado`() {
+        val nets = listOf(net("A", -40, 1), net("B", -45, 6), net("C", -85, 11), net("Mía", -30, 1))
+        val r = Wifi.advise(nets, Band.GHZ2, "Mía", 2412)
+        assertEquals(11, r.best); assertEquals(1, r.current); assertTrue(r.change)
+        assertEquals("Mejor el canal 11 que el tuyo, el 1. El 11 lo pisa 1 red; el tuyo lo pisa 1 red.", r.text)
+        assertFalse(Wifi.advise(nets, Band.GHZ2, "Mía", 2462).change)
+        assertFalse(Wifi.advise(listOf(net("Mía", -30, 6)), Band.GHZ2, "Mía", 2437).change) // sola en la banda: nada que ganar
+        assertNull(Wifi.advise(nets, Band.GHZ5, "Mía", 2412).current)
+        assertEquals("Mejor el canal 6 que el tuyo, el 1. El 6 no lo usa ninguna otra red; el tuyo lo pisa 1 red.", Wifi.advise(listOf(net("A", -40, 1)), Band.GHZ2, "Mía", 2412).text)
+    }
+
+    @Test fun `una red ancha ocupa varios canales`() {
+        val wide = net("A", -50, 36, Band.GHZ5, 80, 5210)
+        for (c in listOf(36, 40, 44, 48)) assertEquals(1.0, Wifi.overlap(wide, Band.GHZ5.frequency(c)), 0.0)
+        assertEquals(0.0, Wifi.overlap(wide, Band.GHZ5.frequency(52)), 0.0); assertEquals(149, Wifi.advise(listOf(wide), Band.GHZ5, null, null).best)
+        assertEquals(0.25, Wifi.overlap(net("B", -50, 3), Band.GHZ2.frequency(6)), 0.001)
+    }
+
+    @Test fun `seguridad de las redes`() {
+        assertEquals("WPA2" to false, Wifi.security("[WPA2-PSK-CCMP][RSN-PSK-CCMP][ESS]")); assertEquals("WPA2/WPA3" to false, Wifi.security("[RSN-PSK+SAE-CCMP][ESS]"))
+        assertEquals("WPA3" to false, Wifi.security("[RSN-SAE-CCMP][ESS]")); assertEquals("WPA/WPA2" to false, Wifi.security("[WPA-PSK-TKIP][WPA2-PSK-CCMP][ESS]"))
+        assertEquals("WPA, antigua" to true, Wifi.security("[WPA-PSK-TKIP][ESS]")); assertEquals("Abierta" to true, Wifi.security("[ESS]")); assertEquals("WEP, insegura" to true, Wifi.security("[WEP][ESS]"))
+        assertEquals("WPA Empresa" to false, Wifi.security("[RSN-EAP/SHA1-CCMP][ESS]")); assertEquals("Abierta con cifrado" to false, Wifi.security("[RSN-OWE-CCMP][ESS]"))
+    }
+
+    @Test fun `la evolución de la señal no repite ni guarda de más`() {
+        val h = SignalHistory(1000); h.add("a", 1, -50); h.add("a", 1, -60); h.add("a", 900, -55); h.add("a", 1500, -52)
+        assertEquals(listOf(900L to -55, 1500L to -52), h.of("a")); assertTrue(h.of("b").isEmpty())
+    }
 }

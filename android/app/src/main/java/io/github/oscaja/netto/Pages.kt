@@ -45,6 +45,7 @@ object Pages {
             listOf("Uso de la batería" to Intent(Intent.ACTION_POWER_USAGE_SUMMARY), "Ahorro de batería" to Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS))) { a.device.battery() }
         "Equipo" -> InfoPage(a, name, "") { a.device.about() }
         "Red" -> NetworkPage(a)
+        "Analizador wifi" -> WifiPage(a)
         "Historial" -> HistoryPage(a)
         else -> steps.firstOrNull { it.name == name }?.let { StepPage(a, it) }
     }
@@ -67,7 +68,7 @@ class HomePage(a: MainActivity) : Page(a, MainActivity.HOME) {
             a.open(s.sections.singleOrNull() ?: s.name)
         })
         add(ui.card(ui.column(ui.iconRow(ui.icon(R.drawable.ic_network, R.color.fillTeal, R.color.primary), ui.column(netTitle, netDetail, gap = 3)),
-            ui.button("Red y test de velocidad") { a.open("Red") }, gap = 12)))
+            ui.button("Red y test de velocidad") { a.open("Red") }, ui.button("Analizador wifi") { a.open("Analizador wifi") }, gap = 12)))
         add(ui.button("Historial") { a.open("Historial") })
         add(ui.hint("Netto ${version(a)} · Código abierto").apply { gravity = android.view.Gravity.CENTER; setPadding(0, ui.dp(8), 0, 0) })
         a.work(cancel, { Releases.latest() }, {}) { r -> if (r != null && Releases.compare(r.version, version(a)) > 0) {

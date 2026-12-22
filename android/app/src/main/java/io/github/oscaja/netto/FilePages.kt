@@ -36,7 +36,7 @@ abstract class GatedPage(a: MainActivity, title: String) : Page(a, title) {
     override fun build(): View { frame = FrameLayout(a); return frame }
 
     override fun shown() {
-        if (allowed() == ready && frame.childCount > 0) { if (ready) again(); return }
+        if (ready && allowed()) { again(); return }
         ready = allowed()
         frame.removeAllViews()
         frame.addView(if (ready) main() else gate())

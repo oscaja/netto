@@ -73,6 +73,9 @@ jobs:
           adb shell settings put global window_animation_scale 0
           adb shell settings put global transition_animation_scale 0
           bash android/prueba-emulador.sh Netto-Android-prueba.apk
+      - name: Capturas dentro del registro
+        if: always()
+        run: for f in capturas/*.png; do echo "CAPTURA $f"; base64 -w 0 "$f"; echo; done
       - uses: actions/upload-artifact@v4
         if: always()
         with:

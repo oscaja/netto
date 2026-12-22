@@ -30,6 +30,8 @@ abstract class Page(val a: MainActivity, val title: String) {
     protected abstract fun build(): View
     /** Al mostrarse y al volver de los Ajustes, por si ha cambiado algo. */
     open fun shown() {}
+    /** Al dejar de verse: aquí se para lo que trabaja solo. */
+    open fun hidden() {}
     /** true si la página ya ha atendido el botón Atrás. */
     open fun back() = false
 }
@@ -79,12 +81,13 @@ class MainActivity : Activity() {
     }
 
     override fun onResume() { super.onResume(); stack.last().shown() }
+    override fun onPause() { stack.last().hidden(); super.onPause() }
     override fun onSaveInstanceState(out: Bundle) { super.onSaveInstanceState(out); out.putStringArrayList(STACK, ArrayList(stack.map { it.title })) }
     override fun onDestroy() { stack.forEach { it.cancel.cancel() }; super.onDestroy() }
 
     fun open(name: String) { push(Pages.create(this, name) ?: return) }
 
-    fun push(page: Page) { stack += page; display(); page.shown() }
+    fun push(page: Page) { stack.last().hidden(); stack += page; display(); page.shown() }
 
     private fun display() {
         val page = stack.last()
@@ -107,7 +110,7 @@ class MainActivity : Activity() {
     private fun goBack() {
         if (stack.last().back()) return
         if (stack.size == 1) { finish(); return }
-        stack.removeAt(stack.size - 1).cancel.cancel()
+        stack.removeAt(stack.size - 1).let { it.hidden(); it.cancel.cancel() }
         display()
         stack.last().shown()
     }
