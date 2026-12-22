@@ -270,6 +270,49 @@ namespace Netto
 
     // ---------- Herramientas ----------
 
+    public enum ProtectionState { On, Off, Blocked }
+
+    /// <summary>Protección del sistema: sin ella, Windows no crea puntos de restauración.</summary>
+    public static class Protection
+    {
+        static bool Is(string path, string name, int value)
+        {
+            using (var root = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64))
+            using (var key = root.OpenSubKey(path))
+            {
+                object x = key == null ? null : key.GetValue(name);
+                return x is int && (int)x == value;
+            }
+        }
+
+        public static ProtectionState State()
+        {
+            if (Is(@"SOFTWARE\Policies\Microsoft\Windows NT\SystemRestore", "DisableSR", 1)) return ProtectionState.Blocked;
+            return Is(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore", "RPSessionInterval", 0) ? ProtectionState.Off : ProtectionState.On;
+        }
+
+        public static InfoRow Advice(ProtectionState state)
+        {
+            return new InfoRow { Name = "Protección del sistema", Value = state == ProtectionState.On ? "Activada" : "Desactivada", Warning = state == ProtectionState.Off,
+                Detail = state == ProtectionState.On ? "Windows puede crear puntos de restauración."
+                    : state == ProtectionState.Off ? "Sin ella no hay puntos de restauración. Actívala con Crear punto de restauración, en Herramientas."
+                    : "La ha desactivado el administrador de este equipo." };
+        }
+
+        public static SystemTool RestorePoint(ProtectionState state, string drive)
+        {
+            var tool = new SystemTool { Name = "Crear punto de restauración", Admin = true, Detail = "Para volver atrás si algo sale mal. Windows crea como mucho uno al día." };
+            if (state == ProtectionState.Blocked) tool.Blocked = "El administrador de este equipo ha desactivado los puntos de restauración.";
+            tool.Command = "powershell -NoProfile -Command \"$ErrorActionPreference='Stop'; "
+                + (state == ProtectionState.Off ? "Enable-ComputerRestore -Drive '" + drive + "\\'; " : "")
+                + "Checkpoint-Computer -Description Netto -RestorePointType MODIFY_SETTINGS; Get-ComputerRestorePoint | Select-Object -Last 1\"";
+            if (state == ProtectionState.Off)
+                tool.Warning = "La Protección del sistema está desactivada en " + drive + " y sin ella no se pueden crear puntos de restauración.\n\n"
+                    + "Si continúas, se activará. Windows reservará parte del disco para guardar los puntos.";
+            return tool;
+        }
+    }
+
     public class SystemTool
     {
         public string Name { get; set; }
@@ -281,6 +324,10 @@ namespace Netto
         public bool Admin;
         /// <summary>Consecuencia que hay que aceptar antes de ejecutarla.</summary>
         public string Warning;
+        /// <summary>Motivo por el que no se puede usar en este equipo.</summary>
+        public string Blocked;
+        /// <summary>Vuelve a prepararla justo antes de ejecutarla, si depende del estado del equipo.</summary>
+        public Func<SystemTool> Refresh;
         public string Action { get { return Command != null ? "Ejecutar" : "Abrir"; } }
 
         /// <summary>Las órdenes son fijas y se ven en una ventana de consola, con su propio permiso de administrador.</summary>
@@ -297,10 +344,11 @@ namespace Netto
         public static List<SystemTool> Maintenance()
         {
             string drive = Path.GetPathRoot(Environment.SystemDirectory).TrimEnd('\\');
+            var restore = Protection.RestorePoint(ProtectionState.On, drive);
+            restore.Refresh = () => Protection.RestorePoint(Protection.State(), drive);
             return new List<SystemTool>
             {
-                new SystemTool { Name = "Crear punto de restauración", Admin = true, Detail = "Para volver atrás si algo sale mal. Windows crea como mucho uno al día.",
-                    Command = "powershell -NoProfile -Command \"Checkpoint-Computer -Description Netto -RestorePointType MODIFY_SETTINGS; Get-ComputerRestorePoint | Select-Object -Last 1\"" },
+                restore,
                 new SystemTool { Name = "Reparar archivos de Windows", Admin = true, Detail = "Comprueba y repara el sistema con DISM y SFC. Puede tardar media hora.",
                     Command = "DISM /Online /Cleanup-Image /RestoreHealth & sfc /scannow" },
                 new SystemTool { Name = "Comprobar el disco", Admin = true, Detail = "Busca errores en " + drive + " sin reiniciar.", Command = "chkdsk " + drive + " /scan" },

@@ -199,6 +199,7 @@ namespace Netto
             rows.Add(SupportAdvice(build, Convert.ToString(Machine(current, "EditionID")),
                 (build >= 22000 ? "11 " : "10 ") + Convert.ToString(Machine(current, "DisplayVersion")), DateTime.Today));
             rows.Add(LastUpdate());
+            rows.Add(Protection.Advice(Protection.State()));
 
             bool portable = Computer.Query(@"root\cimv2", "Win32_Battery", "DeviceID").Count > 0;
             foreach (var d in Encryption()) rows.Add(EncryptionAdvice(d.Key, d.Value, portable));

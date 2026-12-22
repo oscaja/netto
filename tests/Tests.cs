@@ -319,6 +319,10 @@ static class Tests
         var tools = SystemTool.Maintenance();
         Check(tools.All(t => t.StartInfo().UseShellExecute && (t.StartInfo().Verb == "runas") == t.Admin && t.StartInfo().FileName.EndsWith("cmd.exe")),
             "herramientas: piden administrador solo cuando hace falta");
+        var ready = Protection.RestorePoint(ProtectionState.On, "C:");
+        var disabled = Protection.RestorePoint(ProtectionState.Off, "C:");
+        Check(!ready.Command.Contains("Enable-") && ready.Warning == null && disabled.Command.Contains("Enable-ComputerRestore -Drive 'C:\\'; Checkpoint-Computer") && disabled.Warning.Contains("activará")
+            && Protection.RestorePoint(ProtectionState.Blocked, "C:").Blocked != null, "restauración: avisa antes de activar la protección y respeta al administrador");
         Check(SystemTool.Shortcuts().Where(t => t.File.Contains(":\\")).All(t => File.Exists(t.File)), "herramientas: los accesos directos existen");
     }
 

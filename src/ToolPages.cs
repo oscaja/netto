@@ -116,6 +116,8 @@ namespace Netto
 
         void Run(SystemTool tool)
         {
+            if (tool.Refresh != null) tool = tool.Refresh();
+            if (tool.Blocked != null) { status.Text = tool.Blocked; return; }
             if (tool.Command != null)
             {
                 if (tool.Admin && Winget.Busy) { status.Text = "Espera a que termine la instalación en marcha."; return; }
