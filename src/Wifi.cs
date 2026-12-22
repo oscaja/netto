@@ -116,6 +116,11 @@ namespace Netto
                 advice.Text = "Cambia al canal " + advice.Best + ": " + Count(a) + (a == b ? ", con menos señal que en el tuyo, el " : ". En el tuyo, el ") + advice.Current + (a == b ? "." : ", " + Count(b) + ".")
                     + " Se cambia en la configuración del router.";
             }
+            if (advice.Best >= 149 && advice.Best != advice.Current)
+            {
+                int low = Candidates(band).Where(c => c < 52).OrderBy(load).ThenBy(c => c).First();
+                advice.Text += " Muchos routers europeos no ofrecen del 149 al 161. Si el tuyo tampoco, " + (own != null && now < load(low) * 1.3 ? "sigue en el " + advice.Current : "usa el " + low) + ".";
+            }
             if (band == WifiBand.Ghz5 && !advice.Change && advice.Current >= 52 && advice.Current <= 144)
                 advice.Text += " Comparte uso con radares: si la conexión se corta a veces, prueba uno del 36 al 48.";
             else if (band == WifiBand.Ghz5) advice.Text += " Los canales del 52 al 144 no se recomiendan: comparten uso con radares y el router puede tener que dejarlos.";

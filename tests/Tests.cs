@@ -277,6 +277,9 @@ static class Tests
         var wide = Net("z", "e", -50, WifiBand.Ghz5, 36, 42, 80);
         Check(Wifi.Advise(new[] { wide }, null, WifiBand.Ghz5).Best == 149 && Wifi.Overlap(wide, 5240) == 1 && Wifi.Overlap(wide, 5260) == 0 && Wifi.Overlap(Net("", "f", -50, WifiBand.Ghz24, 3, 3, 20), 2412) == 0.5, "wifi: una red ancha ocupa varios canales");
 
+        var home = Net("Mi casa", "g", -50, WifiBand.Ghz5, 36, 42, 80);
+        Check(Wifi.Advise(new[] { wide, home }, home, WifiBand.Ghz5).Text.Contains("sigue en el 36") && Wifi.Advise(new[] { wide }, null, WifiBand.Ghz5).Text.Contains("usa el 36"), "wifi: alternativa si el router no ofrece el canal");
+
         var history = new SignalHistory();
         var start = new DateTime(2026, 1, 1);
         history.Add(start, all);
