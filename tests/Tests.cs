@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Threading;
 using Netto;
 using Microsoft.Win32;
@@ -112,6 +113,8 @@ static class Tests
             TestDuplicates(Path.Combine(sandbox, "dups"));
             TestCommands();
             TestRunningApp(sandbox);
+            TestExtras(sandbox);
+            TestSpeed();
             TestWinget();
             TestWingetErrors();
             TestInstall();
@@ -357,6 +360,8 @@ static class Tests
             && ReviewCheck.Pending(0, 2).Value == "Al día" && ReviewCheck.Pending(1, 0).Warning && !ReviewCheck.Cleanable(5).Warning && ReviewCheck.Cleanable(1L << 30).Warning,
             "revisión: resume cada apartado");
         string xaml = File.Exists(@"src\MainWindow.xaml") ? File.ReadAllText(@"src\MainWindow.xaml") : null;
+        var cards = xaml == null ? new List<string>() : System.Text.RegularExpressions.Regex.Matches(xaml, "<Button[^>]* Tag=\"([^\"{]+)\"").Cast<System.Text.RegularExpressions.Match>().Select(m => m.Groups[1].Value).ToList();
+        Check(cards.Count == 9 && cards.All(c => xaml.Contains("Header=\"" + c + "\"")), "inicio de la app: cada botón lleva a una sección que existe");
         Check(xaml != null && ReviewCheck.List().All(c => xaml.Contains("Header=\"" + c.Section + "\"")), "revisión: cada apartado lleva a una sección que existe");
     }
 
@@ -423,6 +428,117 @@ static class Tests
             bool open = RunningApp.IsOpen(name), closed = RunningApp.Close(name, 5);
             Check(open && closed && p.WaitForExit(2000) && !RunningApp.IsOpen(name), "programa abierto: termina lo que queda en segundo plano");
         }
+    }
+
+    /// <summary>Servidor local que envía o recibe a 20 Mbps por conexión, o rechaza las peticiones.</summary>
+    static void ServeSpeed(System.Net.Sockets.TcpClient client)
+    {
+        try
+        {
+            using (client)
+            using (var stream = client.GetStream())
+            {
+                client.ReceiveBufferSize = client.SendBufferSize = 65536;
+                var head = new StringBuilder();
+                while (!head.ToString().EndsWith("\r\n\r\n")) { int b = stream.ReadByte(); if (b < 0) return; head.Append((char)b); }
+                bool post = head.ToString().StartsWith("POST"), refuse = head.ToString().Contains("/no/");
+                string answer = refuse ? "429 Too Many Requests\r\nRetry-After: 3572\r\nContent-Length: 0" : "200 OK\r\nContent-Length: 90000000";
+                var bytes = Encoding.ASCII.GetBytes("HTTP/1.1 " + answer + "\r\nConnection: close\r\n\r\n");
+                if (refuse || !post) stream.Write(bytes, 0, bytes.Length);
+                if (refuse) return;
+                int length = post ? int.Parse(System.Text.RegularExpressions.Regex.Match(head.ToString(), @"Content-Length: (\d+)").Groups[1].Value) : 0;
+                var block = new byte[25000];
+                long moved = 0;
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                while (clock.Elapsed.TotalSeconds < 10)
+                {
+                    if (post) { int read = stream.Read(block, 0, block.Length); if (read == 0) return; moved += read; }
+                    else { stream.Write(block, 0, block.Length); moved += block.Length; }
+                    if (post && moved >= length) { bytes = Encoding.ASCII.GetBytes("HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"); stream.Write(bytes, 0, bytes.Length); return; }
+                    double wait = moved / 2500000.0 - clock.Elapsed.TotalSeconds;
+                    if (wait > 0) System.Threading.Thread.Sleep((int)(wait * 1000) + 1);
+                }
+            }
+        }
+        catch (IOException) { }
+    }
+
+    static void TestSpeed()
+    {
+        var duration = NetworkSpeed.Duration;
+        var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        var accept = new System.Threading.Thread(() =>
+        {
+            try { while (true) { var client = listener.AcceptTcpClient(); new System.Threading.Thread(() => ServeSpeed(client)) { IsBackground = true }.Start(); } }
+            catch (System.Net.Sockets.SocketException) { }
+        }) { IsBackground = true };
+        accept.Start();
+        try
+        {
+            string root = "http://127.0.0.1:" + ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
+            Func<string, SpeedServer> make = name => new SpeedServer { Name = name, Down = new Uri(root + "/" + name + "/d"), Up = new Uri(root + "/" + name + "/u") };
+            NetworkSpeed.Duration = TimeSpan.FromSeconds(3);
+            var none = System.Threading.CancellationToken.None;
+            var servers = NetworkSpeed.Choose(new List<SpeedServer> { make("no"), make("si") }, none);
+            Check(servers.Count == 1 && servers[0].Name == "si" && servers[0].Latency > 0, "velocidad: se salta los servidores que fallan");
+            double down = NetworkSpeed.Measure(servers, false, none, null), up = NetworkSpeed.Measure(servers, true, none, null);
+            Check(Math.Abs(down - 120) < 18, "velocidad: la bajada se ajusta a la real (120 Mbps, mide " + down.ToString("0") + ")");
+            Check(Math.Abs(up - 120) < 18, "velocidad: la subida se ajusta a la real (120 Mbps, mide " + up.ToString("0") + ")");
+            var list = NetworkSpeed.Parse("[{\"name\":\"A\",\"server\":\"//a.example/x\",\"dlURL\":\"d.php\",\"ulURL\":\"u.php\"},{\"name\":\"B\",\"server\":\"http://b.example\",\"dlURL\":\"d\",\"ulURL\":\"u\"},"
+                + "{\"name\":\"C\",\"server\":\"https://c.example\",\"dlURL\":\"https://otro.example/d\",\"ulURL\":\"u\"},{\"name\":\"D\"}]");
+            Check(list.Count == 1 && list[0].Down.AbsoluteUri == "https://a.example/x/d.php", "velocidad: solo admite servidores https bien descritos");
+        }
+        finally { listener.Stop(); NetworkSpeed.Duration = duration; }
+    }
+
+    static void TestExtras(string sandbox)
+    {
+        string real = History.FilePath;
+        History.FilePath = Path.Combine(sandbox, @"historial\h.txt");
+        try
+        {
+            bool empty = History.Read().Count == 0;
+            History.Add("Uno", "a\tb\r\nc");
+            History.Add("Dos", "ñ");
+            var read = History.Read();
+            Check(empty && read.Count == 2 && read[0].Section == "Dos" && read[0].Text == "ñ" && read[1].Text == "a b c", "historial: guarda y muestra primero lo último");
+            File.WriteAllText(History.FilePath, string.Concat(Enumerable.Repeat("2026-01-01 00:00\tS\t" + new string('x', 80) + "\r\n", 6000)));
+            History.Add("Fin", "último");
+            Check(new FileInfo(History.FilePath).Length < 400000 && History.Read()[0].Section == "Fin", "historial: no crece sin límite");
+            using (File.Open(History.FilePath, FileMode.Open, FileAccess.Read, FileShare.None)) History.Add("X", "bloqueado");
+            History.Clear();
+            Check(History.Read().Count == 0, "historial: no falla si está en uso, y se puede borrar");
+        }
+        finally { History.FilePath = real; }
+
+        const string good = "Clipchamp.Clipchamp_4.8.10320.0_x64__yxz26nhyzhsrt";
+        int refused = 0;
+        foreach (string bad in new[] { null, "", "a'; calc; '", good + "'", good + "\n", "*", "Microsoft.*_1_x64__8wekyb3d8bbwe" })
+            try { StoreApps.RemoveArguments(bad); }
+            catch (ArgumentException) { refused++; }
+        Check(StoreApps.IsValid(good) && refused == 7 && !Winget.IsValidId("A.b\n"), "preinstaladas: solo admite nombres de paquete exactos");
+        Check(StoreApps.Packages("Netto.NoExiste_8wekyb3d8bbwe").Count == 0 && StoreApps.List().All(a => a.Family != null && a.Version.Length > 0), "preinstaladas: lee las de este equipo");
+
+        Check(StartupExtras.TaskName("OneDrive Startup Task-S-1-12-1-166-12-30-40") == "OneDrive Startup Task" && StartupExtras.TaskName("G160.0{E2484D30-DBA0-4291-8825-CA2BD00F6BC3}") == "G160.0"
+            && StartupExtras.TaskName("{E2484D30-DBA0-4291-8825-CA2BD00F6BC3}").Length == 38, "inicio: nombres de tareas legibles");
+        Check(StartupExtras.ServiceExe("\"C:\\a b\\c.exe\" -x") == "C:\\a b\\c.exe" && StartupExtras.ServiceExe(@"C:\a b\c.exe -x") == @"C:\a b\c.exe" && StartupExtras.ServiceExe(@"\??\C:\d.exe") == @"C:\d.exe"
+            && StartupExtras.ServiceExe("") == null, "inicio: encuentra el programa de cada servicio");
+        Check(StartupExtras.Tasks().Concat(StartupExtras.ServiceList()).All(i => i.Name.Length > 0 && i.Change != null), "inicio: lee las tareas y servicios de este equipo");
+
+        Func<bool, bool, bool, bool, bool, bool, string> why = (link, router, internet, dns, web, portal) =>
+            NetworkTest.Conclusion(new NetworkState { Link = link, Router = router, Internet = internet, Dns = dns, Web = web, Portal = portal }).Value;
+        Check(why(false, false, false, false, false, false) == "Sin conexión" && why(true, false, false, false, false, false) == "No responde el router"
+            && why(true, true, false, false, false, false) == "Sin internet" && why(true, true, true, false, false, false) == "Falla el DNS"
+            && why(true, true, true, true, false, false) == "Web bloqueada" && why(true, true, false, true, false, true) == "Falta iniciar sesión"
+            && why(true, false, true, true, true, false) == "Todo funciona", "red: dice dónde está el fallo");
+        Check(Math.Abs(NetworkSpeed.Mbps(12500000, 1) - 100) < 0.001 && NetworkSpeed.Mbps(5, 0) == 0 && NetworkSpeed.Text(99.6) == "100"
+            && NetworkSpeed.Describe(3, 1).Contains("lenta") && NetworkSpeed.Describe(300, 1).Contains("subida es baja") && !NetworkSpeed.Describe(300, 50).Contains("subida es baja"), "velocidad: cálculo y explicación");
+        bool cancelled = false;
+        try { NetworkSpeed.Servers(new System.Threading.CancellationToken(true)); }
+        catch (OperationCanceledException) { cancelled = true; }
+        Check(cancelled, "velocidad: se puede detener");
+        Check(NetworkTest.Conclusion(new NetworkState { Link = true, Router = true, Web = true, RouterLost = 20 }).Warning, "red: avisa si la conexión es inestable");
     }
 
     static string Dump(string path)

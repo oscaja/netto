@@ -47,6 +47,36 @@
       </Setter>
     </Style>
 
+    <!-- Fuente de iconos incluida en Windows 10 y 11 -->
+    <Style x:Key="Icon" TargetType="TextBlock">
+      <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
+      <Setter Property="HorizontalAlignment" Value="Center"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style x:Key="Card" TargetType="Button">
+      <Setter Property="Foreground" Value="#17212B"/>
+      <Setter Property="Padding" Value="20,18"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="B" Background="White" BorderBrush="#DDE3E8" BorderThickness="1" CornerRadius="12" Padding="{TemplateBinding Padding}">
+              <ContentPresenter/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="B" Property="Background" Value="#F7FBFC"/>
+                <Setter TargetName="B" Property="BorderBrush" Value="#23A0AE"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="#0F5C73"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="B" Property="Background" Value="#E6F0F3"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
     <DataTemplate x:Key="Row">
       <Border BorderBrush="#E3E7EB" BorderThickness="0,0,0,1" Padding="16,10">
         <Grid>
@@ -74,8 +104,8 @@
         <Setter.Value>
           <ControlTemplate TargetType="TabItem">
             <StackPanel>
-              <TextBlock x:Name="G" Text="{TemplateBinding Tag}" FontSize="12" Foreground="#55626F" Margin="16,8,0,3" IsHitTestVisible="False"/>
-              <Border x:Name="B" Padding="16,4" Margin="12,0,0,1" CornerRadius="5" Background="Transparent" MinWidth="156">
+              <TextBlock x:Name="G" Text="{TemplateBinding Tag}" FontSize="12" Foreground="#55626F" Margin="16,6,0,2" IsHitTestVisible="False"/>
+              <Border x:Name="B" Padding="16,3" Margin="12,0,0,1" CornerRadius="5" Background="Transparent" MinWidth="156">
                 <TextBlock x:Name="T" Text="{TemplateBinding Header}"/>
               </Border>
             </StackPanel>
@@ -176,6 +206,12 @@
       <DockPanel>
         <TextBlock x:Name="DiskText" DockPanel.Dock="Right" VerticalAlignment="Bottom" Foreground="#55626F"/>
         <StackPanel Orientation="Horizontal">
+          <Button x:Name="HomeButton" Style="{StaticResource Plain}" Padding="12,6" Margin="0,2,16,0" VerticalAlignment="Center" AutomationProperties.Name="Volver al menú">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="&#xE72B;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0"/>
+              <TextBlock Text="Menú"/>
+            </StackPanel>
+          </Button>
           <!-- El mismo dibujo que assets/logo.svg -->
           <Viewbox Width="32" Height="32" Margin="0,2,10,0" VerticalAlignment="Center">
             <Canvas Width="256" Height="256">
@@ -193,6 +229,96 @@
                    AutomationProperties.Name="Espacio usado en el disco"/>
     </StackPanel>
 
+    <Grid>
+      <ScrollViewer x:Name="Home" VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel Margin="24,14,10,20" MaxWidth="1100">
+          <TextBlock Text="¿Qué quieres hacer?" FontSize="24" FontWeight="SemiBold"/>
+          <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,18" Text="Para un mantenimiento completo, sigue los pasos del 1 al 4."/>
+          <UniformGrid Columns="2">
+            <Button x:Name="HomeFirst" Tag="Revisión" Style="{StaticResource Card}" Margin="0,0,14,14" AutomationProperties.Name="1. Revisar">
+              <DockPanel>
+                <Border DockPanel.Dock="Left" Width="52" Height="52" CornerRadius="12" Background="#DCEBF0" VerticalAlignment="Top" Margin="0,0,16,0">
+                  <TextBlock Text="&#xE9D9;" Style="{StaticResource Icon}" FontSize="24" Foreground="#0F5C73"/>
+                </Border>
+                <StackPanel>
+                  <TextBlock Text="1. Revisar" FontSize="18" FontWeight="SemiBold"/>
+                  <TextBlock Text="Comprueba cómo está el equipo." TextWrapping="Wrap" Margin="0,3,0,0"/>
+                  <TextBlock Text="Revisión · Seguridad · Fallos" TextWrapping="Wrap" FontSize="12" Foreground="#55626F" Margin="0,8,0,0"/>
+                </StackPanel>
+              </DockPanel>
+            </Button>
+            <Button Tag="Windows y drivers" Style="{StaticResource Card}" Margin="0,0,14,14" AutomationProperties.Name="2. Actualizar">
+              <DockPanel>
+                <Border DockPanel.Dock="Left" Width="52" Height="52" CornerRadius="12" Background="#E0E9F8" VerticalAlignment="Top" Margin="0,0,16,0">
+                  <TextBlock Text="&#xE895;" Style="{StaticResource Icon}" FontSize="24" Foreground="#2A5DB0"/>
+                </Border>
+                <StackPanel>
+                  <TextBlock Text="2. Actualizar" FontSize="18" FontWeight="SemiBold"/>
+                  <TextBlock Text="Pon al día Windows y tus programas." TextWrapping="Wrap" Margin="0,3,0,0"/>
+                  <TextBlock Text="Windows y drivers · Aplicaciones" TextWrapping="Wrap" FontSize="12" Foreground="#55626F" Margin="0,8,0,0"/>
+                </StackPanel>
+              </DockPanel>
+            </Button>
+            <Button Tag="Limpieza" Style="{StaticResource Card}" Margin="0,0,14,14" AutomationProperties.Name="3. Limpiar">
+              <DockPanel>
+                <Border DockPanel.Dock="Left" Width="52" Height="52" CornerRadius="12" Background="#DDF1E7" VerticalAlignment="Top" Margin="0,0,16,0">
+                  <TextBlock Text="&#xEA99;" Style="{StaticResource Icon}" FontSize="24" Foreground="#1D7A4F"/>
+                </Border>
+                <StackPanel>
+                  <TextBlock Text="3. Limpiar" FontSize="18" FontWeight="SemiBold"/>
+                  <TextBlock Text="Libera espacio y quita lo que no usas." TextWrapping="Wrap" Margin="0,3,0,0"/>
+                  <TextBlock Text="Programas · Limpieza · Mapa del disco · Archivos grandes · Duplicados · Registro" TextWrapping="Wrap" FontSize="12" Foreground="#55626F" Margin="0,8,0,0"/>
+                </StackPanel>
+              </DockPanel>
+            </Button>
+            <Button Tag="Inicio" Style="{StaticResource Card}" Margin="0,0,14,14" AutomationProperties.Name="4. Optimizar y reparar">
+              <DockPanel>
+                <Border DockPanel.Dock="Left" Width="52" Height="52" CornerRadius="12" Background="#FAECD6" VerticalAlignment="Top" Margin="0,0,16,0">
+                  <TextBlock Text="&#xE90F;" Style="{StaticResource Icon}" FontSize="24" Foreground="#9A5B00"/>
+                </Border>
+                <StackPanel>
+                  <TextBlock Text="4. Optimizar y reparar" FontSize="18" FontWeight="SemiBold"/>
+                  <TextBlock Text="Acelera el arranque y arregla problemas." TextWrapping="Wrap" Margin="0,3,0,0"/>
+                  <TextBlock Text="Inicio · Acelerar · Herramientas" TextWrapping="Wrap" FontSize="12" Foreground="#55626F" Margin="0,8,0,0"/>
+                </StackPanel>
+              </DockPanel>
+            </Button>
+          </UniformGrid>
+          <TextBlock Text="Cuando lo necesites" FontSize="16" FontWeight="SemiBold" Margin="0,10,0,12"/>
+          <UniformGrid Rows="1">
+            <Button Tag="Red" Style="{StaticResource Card}" Padding="8,14" Margin="0,0,14,0" AutomationProperties.Name="Red">
+              <StackPanel>
+                <TextBlock Text="&#xE968;" Style="{StaticResource Icon}" FontSize="22" Foreground="#0F5C73"/>
+                <TextBlock Text="Red" HorizontalAlignment="Center" Margin="0,8,0,0"/>
+              </StackPanel>
+            </Button>
+            <Button Tag="Instalar" Style="{StaticResource Card}" Padding="8,14" Margin="0,0,14,0" AutomationProperties.Name="Instalar">
+              <StackPanel>
+                <TextBlock Text="&#xE896;" Style="{StaticResource Icon}" FontSize="22" Foreground="#0F5C73"/>
+                <TextBlock Text="Instalar" HorizontalAlignment="Center" Margin="0,8,0,0"/>
+              </StackPanel>
+            </Button>
+            <Button Tag="Cambio de PC" Style="{StaticResource Card}" Padding="8,14" Margin="0,0,14,0" AutomationProperties.Name="Cambio de PC">
+              <StackPanel>
+                <TextBlock Text="&#xE8AB;" Style="{StaticResource Icon}" FontSize="22" Foreground="#0F5C73"/>
+                <TextBlock Text="Cambio de PC" HorizontalAlignment="Center" Margin="0,8,0,0"/>
+              </StackPanel>
+            </Button>
+            <Button Tag="Equipo" Style="{StaticResource Card}" Padding="8,14" Margin="0,0,14,0" AutomationProperties.Name="Equipo">
+              <StackPanel>
+                <TextBlock Text="&#xE977;" Style="{StaticResource Icon}" FontSize="22" Foreground="#0F5C73"/>
+                <TextBlock Text="Equipo" HorizontalAlignment="Center" Margin="0,8,0,0"/>
+              </StackPanel>
+            </Button>
+            <Button Tag="Historial" Style="{StaticResource Card}" Padding="8,14" Margin="0,0,14,0" AutomationProperties.Name="Historial">
+              <StackPanel>
+                <TextBlock Text="&#xE81C;" Style="{StaticResource Icon}" FontSize="22" Foreground="#0F5C73"/>
+                <TextBlock Text="Historial" HorizontalAlignment="Center" Margin="0,8,0,0"/>
+              </StackPanel>
+            </Button>
+          </UniformGrid>
+        </StackPanel>
+      </ScrollViewer>
     <TabControl x:Name="Tabs" TabStripPlacement="Left" Background="Transparent" BorderThickness="0" Padding="0">
       <TabItem x:Name="RevTab" Header="Revisión" Tag="1. Revisar">
         <DockPanel Margin="24,0,24,20">
@@ -292,9 +418,10 @@
       </TabItem>
       <TabItem Header="Programas" Tag="3. Limpiar">
         <DockPanel Margin="24,0,24,20">
-          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="Abre el desinstalador del propio programa. Las aplicaciones de Microsoft Store no aparecen aquí."/>
+          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="Abre el desinstalador de cada programa y quita aplicaciones preinstaladas. De Microsoft Store solo aparecen las que se pueden quitar sin afectar a Windows."/>
           <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
             <TextBlock Text="Filtrar" VerticalAlignment="Center" Margin="0,0,10,0"/>
+            <CheckBox x:Name="AppStore" DockPanel.Dock="Right" Content="Solo preinstaladas" VerticalAlignment="Center" VerticalContentAlignment="Center" Margin="14,0,0,0"/>
             <TextBox x:Name="AppFilter" Padding="6,7" AutomationProperties.Name="Filtrar programas"/>
           </DockPanel>
           <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
@@ -459,17 +586,20 @@
           </ListView>
         </DockPanel>
       </TabItem>
-      <TabItem Header="Inicio" Tag="4. Optimizar y reparar">
+      <TabItem x:Name="StaTab" Header="Inicio" Tag="4. Optimizar y reparar">
         <DockPanel Margin="24,0,24,20">
-          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="Programas que arrancan con Windows. Desmárcalos para que no lo hagan; no se borran y puedes volver a activarlos."/>
+          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="Programas, tareas y servicios que arrancan con Windows. Desmárcalos para que no lo hagan; no se borran y puedes volver a activarlos."/>
           <TextBlock x:Name="StartStatus" DockPanel.Dock="Bottom" Margin="0,12,0,0" TextWrapping="Wrap"/>
           <ListView x:Name="StartList" Style="{StaticResource Grid}">
+            <ListView.GroupStyle><GroupStyle><GroupStyle.HeaderTemplate><DataTemplate>
+              <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="6,10,0,4"/>
+            </DataTemplate></GroupStyle.HeaderTemplate></GroupStyle></ListView.GroupStyle>
             <ListView.View><GridView>
               <GridViewColumn Header="Activo" Width="56"><GridViewColumn.CellTemplate><DataTemplate>
                 <CheckBox IsChecked="{Binding Enabled, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanChange}" AutomationProperties.Name="{Binding Name}"/>
               </DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
               <GridViewColumn Header="Nombre" Width="210" DisplayMemberBinding="{Binding Name}"/>
-              <GridViewColumn Header="Para" Width="150" DisplayMemberBinding="{Binding Scope}"/>
+              <GridViewColumn Header="Para o fabricante" Width="150" DisplayMemberBinding="{Binding Scope}"/>
               <GridViewColumn Header="Orden" Width="320" DisplayMemberBinding="{Binding Command}"/>
             </GridView></ListView.View>
           </ListView>
@@ -516,7 +646,56 @@
           </ScrollViewer>
         </DockPanel>
       </TabItem>
-      <TabItem x:Name="InsTab" Header="Instalar" Tag="Cuando lo necesites">
+      <TabItem x:Name="RedTab" Header="Red" Tag="Cuando lo necesites">
+        <DockPanel Margin="24,0,24,20">
+          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="Sigue la conexión paso a paso para saber dónde falla. Contacta con 1.1.1.1 y con la página de prueba de Microsoft."/>
+          <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <Button x:Name="RedRefresh" DockPanel.Dock="Right" Content="Volver a comprobar" Style="{StaticResource Plain}"/>
+            <Button x:Name="RedOpen" DockPanel.Dock="Right" Content="Ajustes de red" Style="{StaticResource Plain}" Margin="0,0,10,0"/>
+            <TextBlock x:Name="RedStatus" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0" AutomationProperties.LiveSetting="Polite"/>
+          </DockPanel>
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+              <Border Background="White" BorderBrush="#D5DBE1" BorderThickness="1" CornerRadius="6" Margin="0,0,8,0" VerticalAlignment="Top">
+              <ItemsControl x:Name="RedList" Focusable="False" ItemTemplate="{StaticResource CheckInfoRow}"/>
+              </Border>
+              <Border Background="White" BorderBrush="#D5DBE1" BorderThickness="1" CornerRadius="6" Margin="0,12,8,0" Padding="16,12">
+                <StackPanel>
+                  <DockPanel>
+                    <Button x:Name="NetStart" DockPanel.Dock="Right" Content="Medir velocidad" Style="{StaticResource Primary}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                    <UniformGrid Rows="1">
+                      <StackPanel>
+                        <TextBlock Text="Bajada" FontSize="12" Foreground="#55626F"/>
+                        <StackPanel Orientation="Horizontal">
+                          <TextBlock x:Name="NetDown" Text="–" FontSize="30" FontWeight="SemiBold" Foreground="#0F5C73"/>
+                          <TextBlock Text="Mbps" Foreground="#55626F" VerticalAlignment="Bottom" Margin="6,0,0,6"/>
+                        </StackPanel>
+                      </StackPanel>
+                      <StackPanel>
+                        <TextBlock Text="Subida" FontSize="12" Foreground="#55626F"/>
+                        <StackPanel Orientation="Horizontal">
+                          <TextBlock x:Name="NetUp" Text="–" FontSize="30" FontWeight="SemiBold" Foreground="#0F5C73"/>
+                          <TextBlock Text="Mbps" Foreground="#55626F" VerticalAlignment="Bottom" Margin="6,0,0,6"/>
+                        </StackPanel>
+                      </StackPanel>
+                      <StackPanel>
+                        <TextBlock Text="Respuesta" FontSize="12" Foreground="#55626F"/>
+                        <StackPanel Orientation="Horizontal">
+                          <TextBlock x:Name="NetLatency" Text="–" FontSize="30" FontWeight="SemiBold" Foreground="#0F5C73"/>
+                          <TextBlock Text="ms" Foreground="#55626F" VerticalAlignment="Bottom" Margin="6,0,0,6"/>
+                        </StackPanel>
+                      </StackPanel>
+                    </UniformGrid>
+                  </DockPanel>
+                  <TextBlock x:Name="NetStatus" FontSize="12" Foreground="#55626F" TextWrapping="Wrap" Margin="0,8,0,0" AutomationProperties.LiveSetting="Polite"
+                             Text="Tarda unos 20 segundos y usa los servidores públicos de LibreSpeed. Gasta hasta unos 600 MB: evítalo con datos móviles."/>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </ScrollViewer>
+        </DockPanel>
+      </TabItem>
+      <TabItem x:Name="InsTab" Header="Instalar">
         <DockPanel Margin="24,0,24,20">
           <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="Instala aplicaciones con winget, el gestor de paquetes de Windows. Selecciona una fila para ver la orden que se ejecutará."/>
           <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
@@ -589,6 +768,26 @@
           </ListView>
         </DockPanel>
       </TabItem>
+      <TabItem x:Name="HisTab" Header="Historial">
+        <DockPanel Margin="24,0,24,20">
+          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="Lo que Netto ha cambiado en este equipo. Se guarda en Documentos\Netto\historial.txt y no se envía a ningún sitio."/>
+          <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <Button x:Name="HisClear" DockPanel.Dock="Right" Content="Borrar historial" Style="{StaticResource Plain}"/>
+            <Button x:Name="HisOpen" DockPanel.Dock="Right" Content="Ver archivo" Style="{StaticResource Plain}" Margin="0,0,10,0"/>
+            <TextBlock x:Name="HisStatus" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0" AutomationProperties.LiveSetting="Polite"/>
+          </DockPanel>
+          <ListView x:Name="HisList" Style="{StaticResource Grid}">
+            <ListView.View><GridView>
+              <GridViewColumn Header="Fecha" Width="130" DisplayMemberBinding="{Binding Date}"/>
+              <GridViewColumn Header="Sección" Width="140" DisplayMemberBinding="{Binding Section}"/>
+              <GridViewColumn Header="Qué se hizo" Width="450"><GridViewColumn.CellTemplate><DataTemplate>
+                <TextBlock Text="{Binding Text}" TextWrapping="Wrap"/>
+              </DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
+            </GridView></ListView.View>
+          </ListView>
+        </DockPanel>
+      </TabItem>
     </TabControl>
+    </Grid>
   </DockPanel>
 </Window>

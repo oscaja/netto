@@ -199,6 +199,8 @@ namespace Netto
                     .Where(g => g.Count > (duplicates ? 1 : 0)).ToList();
                 Show(left);
                 int skipped = chosen.Count - gone.Count;
+                if (gone.Count > 0) History.Add(duplicates ? "Duplicados" : "Archivos grandes", gone.Count + " archivos enviados a la papelera, "
+                    + Format.Bytes(chosen.Where(r => gone.Contains(r.Path)).Sum(r => r.Info.Length)) + ".");
                 message = gone.Count + " archivos en la papelera." + (skipped > 0 ? " " + skipped + " omitidos: en uso o modificados." : "");
             }
             catch (Exception ex) { message = "No se ha podido completar: " + ex.Message; }
@@ -214,16 +216,19 @@ namespace Netto
     {
         readonly StartupItem item;
         readonly Action<string> report;
-        public StartupRow(StartupItem item, bool admin, Action<string> report)
+        readonly Func<string, bool> confirm;
+        public StartupRow(StartupItem item, bool admin, Action<string> report, Func<string, bool> confirm)
         {
             this.item = item;
+            this.confirm = confirm;
             this.report = report;
             CanChange = admin || !item.AllUsers;
         }
         public event PropertyChangedEventHandler PropertyChanged;
         public string Name { get { return item.Name; } }
         public string Command { get { return item.Command; } }
-        public string Scope { get { return item.AllUsers ? "Todos los usuarios" : "Tu usuario"; } }
+        public string Group { get { return item.Group; } }
+        public string Scope { get { return item.Scope ?? (item.AllUsers ? "Todos los usuarios" : "Tu usuario"); } }
         public bool CanChange { get; private set; }
         public bool Enabled
         {
@@ -232,9 +237,15 @@ namespace Netto
             {
                 try
                 {
-                    StartupItems.SetEnabled(item, value);
-                    report(item.Name + (value ? " arrancará con Windows." : " ya no arrancará con Windows."));
+                    if (value || !item.IsService || confirm(item.Name))
+                    {
+                        StartupItems.SetEnabled(item, value);
+                        string text = item.Name + (value ? " arrancará con Windows." : " ya no arrancará con Windows.");
+                        report(text);
+                        History.Add("Inicio", text);
+                    }
                 }
+                catch (UnauthorizedAccessException) { report("Cambiar " + item.Name + " requiere reiniciar Netto como administrador, desde Limpieza."); }
                 catch (Exception ex) { report("No se ha podido cambiar " + item.Name + ": " + ex.Message); }
                 if (PropertyChanged != null) PropertyChanged(this, new PropertyChangedEventArgs("Enabled"));
             }
@@ -246,15 +257,32 @@ namespace Netto
         public StartupPage(Window window, bool admin)
         {
             var status = (TextBlock)window.FindName("StartStatus");
-            try
+            Func<string, bool> confirm = name => MessageBox.Show(window, "¿Quitar " + name + " del arranque?\n\nPuede ser parte de un controlador, una VPN o un programa que lo necesita. "
+                + "Pasará a inicio manual al reiniciar, y aquí podrás volver a activarlo.", "Netto", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
+            Lazy.OnFirstOpen(window, "StaTab", async () =>
             {
-                var items = StartupItems.List();
-                ((ListView)window.FindName("StartList")).ItemsSource =
-                    items.Select(i => new StartupRow(i, admin, m => status.Text = m)).ToList();
+                status.Text = "Leyendo qué arranca con Windows…";
+                var failed = new List<string>();
+                var items = await Task.Run(() =>
+                {
+                    var all = new List<StartupItem>();
+                    Action<string, Func<List<StartupItem>>> add = (what, read) =>
+                    {
+                        try { all.AddRange(read()); }
+                        catch (Exception) { failed.Add(what); } // una lista que falla no oculta las demás
+                    };
+                    add("programas", StartupItems.List);
+                    add("tareas", StartupExtras.Tasks);
+                    add("servicios", StartupExtras.ServiceList);
+                    return all;
+                });
+                var view = new ListCollectionView(items.Select(i => new StartupRow(i, admin, m => status.Text = m, confirm)).ToList());
+                view.GroupDescriptions.Add(new PropertyGroupDescription("Group"));
+                ((ListView)window.FindName("StartList")).ItemsSource = view;
                 status.Text = items.Count(i => i.Enabled) + " activos de " + items.Count + "."
-                    + (admin ? "" : " Para cambiar los de todos los usuarios, reinicia Netto como administrador desde Limpieza.");
-            }
-            catch (Exception ex) { status.Text = "No se ha podido leer la lista: " + ex.Message; }
+                    + (failed.Count > 0 ? " No se han podido leer: " + string.Join(", ", failed) + "." : "")
+                    + (admin ? "" : " Para cambiar servicios y lo de todos los usuarios, reinicia Netto como administrador desde Limpieza.");
+            });
         }
     }
 
@@ -264,6 +292,7 @@ namespace Netto
         readonly ListView list;
         readonly TextBlock status;
         readonly TextBox filter;
+        readonly CheckBox onlyStore;
         List<InstalledProgram> programs = new List<InstalledProgram>();
 
         public ProgramsPage(Window window)
@@ -275,22 +304,50 @@ namespace Netto
             var remove = (Button)window.FindName("AppRemove");
             list.SelectionChanged += (s, e) => remove.IsEnabled = list.SelectedItem != null;
             filter.TextChanged += (s, e) => ApplyFilter();
-            remove.Click += (s, e) => Uninstall();
+            remove.Click += async (s, e) =>
+            {
+                var program = list.SelectedItem as InstalledProgram;
+                if (program != null && program.Family != null) await RemoveStoreAppAsync(program); else Uninstall();
+            };
+            onlyStore = (CheckBox)window.FindName("AppStore");
+            onlyStore.Click += (s, e) => ApplyFilter();
             ((Button)window.FindName("AppReload")).Click += (s, e) => Reload();
             Reload();
         }
 
         void Reload()
         {
-            try { programs = InstalledProgram.List(); ApplyFilter(); }
+            try { programs = InstalledProgram.List().Concat(StoreApps.List()).OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase).ToList(); ApplyFilter(); }
             catch (Exception ex) { status.Text = "No se ha podido leer la lista: " + ex.Message; }
         }
 
         void ApplyFilter()
         {
-            var shown = programs.Where(p => (p.Name + " " + p.Publisher).IndexOf(filter.Text.Trim(), StringComparison.CurrentCultureIgnoreCase) >= 0).ToList();
+            var shown = programs.Where(p => (onlyStore.IsChecked != true || p.Family != null) && (p.Name + " " + p.Publisher).IndexOf(filter.Text.Trim(), StringComparison.CurrentCultureIgnoreCase) >= 0).ToList();
             list.ItemsSource = shown;
             status.Text = shown.Count + " programas.";
+        }
+
+        async Task RemoveStoreAppAsync(InstalledProgram app)
+        {
+            if (Winget.Busy) { status.Text = "Espera a que termine la instalación en marcha."; return; }
+            if (MessageBox.Show(window, "¿Quitar " + app.Name + "?\n\nSe borrarán también sus datos guardados en este equipo. Podrás volver a instalarla desde Microsoft Store.", "Netto",
+                MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+            status.Text = "Quitando " + app.Name + "…";
+            Winget.Busy = true;
+            list.IsEnabled = false;
+            string message;
+            try
+            {
+                bool gone = await Task.Run(() => StoreApps.Remove(app.Family));
+                message = gone ? app.Name + " quitada." : "Windows no ha dejado quitar " + app.Name + ". Ciérrala e inténtalo otra vez.";
+                if (gone) History.Add("Programas", message);
+            }
+            catch (Exception ex) { message = "No se ha podido quitar: " + ex.Message; }
+            Winget.Busy = false;
+            list.IsEnabled = true;
+            Reload();
+            status.Text = message;
         }
 
         void Uninstall()
@@ -304,6 +361,7 @@ namespace Netto
             try
             {
                 Process.Start(new ProcessStartInfo(command.File, command.Arguments) { UseShellExecute = true });
+                History.Add("Programas", "Abierto el desinstalador de " + program.Name + ".");
                 status.Text = "Desinstalador abierto. Al terminar, pulsa Actualizar lista.";
             }
             catch (Exception ex) { status.Text = "No se ha podido abrir el desinstalador: " + ex.Message; }
@@ -426,6 +484,7 @@ namespace Netto
                     if (Winget.RetryIsUseless(code)) { row.RetryIsUseless = true; row.Selected = false; }
                 }
                 catch (Exception ex) { row.State = "Error: " + ex.Message; }
+                History.Add("Aplicaciones", row.Name + ": " + row.State + ".");
                 if (row.Done) { done++; row.Selected = false; } else if (row.RetryIsUseless) manual++; else failed++;
             }
             installing = false;

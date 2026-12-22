@@ -100,10 +100,14 @@ namespace Netto
             new ChecksPage(Window, "Sec", Security.Check, "Todo en orden.", new ProcessStartInfo("windowsdefender:") { UseShellExecute = true });
             new ChecksPage(Window, "Fal", () => Failures.Summarize(Failures.List()), "Nada grave ni repetido en los últimos " + Failures.Days + " días.",
                 new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "perfmon.exe"), "/rel") { UseShellExecute = true });
+            new ChecksPage(Window, "Red", NetworkTest.Check, "La conexión funciona.", new ProcessStartInfo("ms-settings:network") { UseShellExecute = true });
+            new NetworkSpeedPage(Window);
+            new HistoryPage(Window);
             new SpeedPage(Window);
             new ToolsPage(Window);
             new ComputerPage(Window);
             new WindowsPage(Window, admin, RestartAsAdmin);
+            new HomePage(Window);
             UpdateDisk();
         }
 
@@ -197,6 +201,7 @@ namespace Netto
             var token = cancel.Token;
             SetBusy(true);
             long freed = 0, skipped = 0;
+            var cleaned = new List<string>();
             int blocked = 0;
             string error = null;
             try
@@ -226,6 +231,7 @@ namespace Netto
                     var scan = row.Scan;
                     var result = await Task.Run(() => Cleaner.Clean(category, scan, token, null));
                     freed += result.Bytes;
+                    if (result.Bytes > 0) cleaned.Add(row.Name);
                     skipped += result.Skipped;
                     if (result.Blocked != null) { blocked++; row.Note = result.Blocked; }
                     else row.Note = "Liberados " + Format.Bytes(result.Bytes)
@@ -234,6 +240,7 @@ namespace Netto
                 }
             }
             catch (Exception ex) { error = ex.Message; }
+            if (freed > 0) History.Add("Limpieza", "Liberados " + Format.Bytes(freed) + ": " + string.Join(", ", cleaned) + ".");
             bool cancelled = token.IsCancellationRequested;
             cancel = null;
             SetBusy(false);

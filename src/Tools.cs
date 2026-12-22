@@ -311,6 +311,8 @@ namespace Netto
         public long Size;
         public string SizeText { get { return Size > 0 ? Format.Bytes(Size) : ""; } }
         public string UninstallString;
+        /// <summary>Familia del paquete, si es una aplicación de Microsoft Store.</summary>
+        public string Family;
 
         public static List<InstalledProgram> List()
         {
@@ -365,6 +367,11 @@ namespace Netto
         public bool Enabled;
         public string ApprovedKey;
         public string ValueName;
+        public string Group = "Programas";
+        public string Scope;
+        public bool IsService;
+        /// <summary>Cómo se activa o desactiva, si no es un programa.</summary>
+        public Action<bool> Change;
     }
 
     /// <summary>Usa el mismo interruptor que el Administrador de tareas: no borra la entrada original.</summary>
@@ -432,6 +439,12 @@ namespace Netto
 
         public static void SetEnabled(StartupItem item, bool enabled)
         {
+            if (item.Change != null)
+            {
+                item.Change(enabled);
+                item.Enabled = enabled;
+                return;
+            }
             using (var hive = Hive(item.AllUsers))
             using (var key = hive.CreateSubKey(Approved + item.ApprovedKey))
                 key.SetValue(item.ValueName, MakeState(enabled), RegistryValueKind.Binary);

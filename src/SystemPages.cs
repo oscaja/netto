@@ -127,6 +127,7 @@ namespace Netto
                 var result = await Task.Run(() => RegistryCleaner.Clean(chosen, folder));
                 message = result.Deleted.Count + " entradas borradas." + (result.Skipped > 0 ? " " + result.Skipped + " omitidas." : "")
                     + (result.BackupFile != null ? " Copia: " + Path.GetFileName(result.BackupFile) : "");
+                History.Add("Registro", message);
                 await LoadAsync();
             }
             catch (Exception ex) { message = "La limpieza se ha detenido: " + ex.Message; }
@@ -153,6 +154,7 @@ namespace Netto
                 {
                     bool ok = await Task.Run(() => RegistryCleaner.Restore(file));
                     message = ok ? "Copia restaurada." : "Windows no ha podido restaurar la copia completa.";
+                    History.Add("Registro", Path.GetFileName(file) + ": " + message);
                 }
             }
             catch (Exception ex) { message = "No se ha podido restaurar: " + ex.Message; }
@@ -267,6 +269,7 @@ namespace Netto
                     reboot |= result.Reboot;
                 }
                 catch (Exception ex) { row.State = "Error: " + ex.Message; failed++; }
+                History.Add("Windows y drivers", row.Name + ": " + row.State + ".");
             }
             bool stopped = stop;
             installing = false;

@@ -212,6 +212,7 @@ namespace Netto
                     row.State = text;
                 }
                 catch (Exception ex) { row.State = "Error: " + ex.Message; failed++; }
+                History.Add("Instalar", row.Name + ": " + row.State + ".");
             }
             installing = false;
             Winget.Busy = false;

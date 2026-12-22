@@ -98,6 +98,7 @@ namespace Netto
             try
             {
                 var result = await Task.Run(() => Transfer.Save(parent, m => window.Dispatcher.BeginInvoke(new Action(() => status.Text = m)), token));
+                History.Add("Cambio de PC", "Copia guardada: " + result.Apps + " aplicaciones y " + result.Drivers + " controladores.");
                 bool system = root.Equals(Path.GetPathRoot(Environment.SystemDirectory), StringComparison.OrdinalIgnoreCase);
                 status.Text = "Guardado en " + Path.GetFileName(result.Folder) + ": " + result.Apps + " aplicaciones y " + result.Drivers + " controladores."
                     + (result.Problems.Count > 0 ? " No se ha podido guardar: " + string.Join(", ", result.Problems) + "." : "")
@@ -148,6 +149,7 @@ namespace Netto
                     }
                 });
                 status.Text = Transfer.DescribeRestore(code);
+                History.Add("Cambio de PC", status.Text);
             }
             catch (Win32Exception ex)
             {

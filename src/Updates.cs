@@ -24,7 +24,7 @@ namespace Netto
     public static class Winget
     {
         // Los identificadores acaban en una línea de órdenes, así que se validan de forma estricta.
-        static readonly Regex ValidId = new Regex(@"^[\p{L}\p{N}_+\-]+(\.[\p{L}\p{N}_+\-]+)+$");
+        static readonly Regex ValidId = new Regex(@"^[\p{L}\p{N}_+\-]+(\.[\p{L}\p{N}_+\-]+)+\z");
 
         /// <summary>Hay una instalación o actualización en marcha. Solo se usa desde el hilo de la ventana.</summary>
         public static bool Busy;

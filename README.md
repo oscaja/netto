@@ -2,11 +2,11 @@
 
 # Netto
 
-Navaja suiza para mantener Windows 10 y 11, de código abierto y portable: un solo `.exe`, sin instalador y sin archivos de configuración.
+Navaja suiza para mantener Windows 10 y 11, de código abierto y portable: un solo `.exe`, sin instalador ni configuración.
 
 ## Qué hace
 
-El menú sigue el orden recomendado para un mantenimiento completo:
+Al abrir Netto eliges qué quieres hacer, y dentro de cada sección tienes el menú completo. Sigue el orden recomendado para un mantenimiento completo:
 
 | Paso | Sección | Función |
 | --- | --- | --- |
@@ -15,20 +15,22 @@ El menú sigue el orden recomendado para un mantenimiento completo:
 |  | Fallos | Explica pantallazos, apagados inesperados y programas o discos con errores |
 | 2. Actualizar | Windows y drivers | Instala actualizaciones y controladores desde Windows Update |
 |  | Aplicaciones | Busca e instala versiones nuevas con winget |
-| 3. Limpiar | Programas | Abre el desinstalador de cada programa |
+| 3. Limpiar | Programas | Abre el desinstalador de cada programa y quita aplicaciones preinstaladas |
 |  | Limpieza | Temporales, informes de errores, caché, historial y cookies de navegadores, papelera, descargas de Windows Update |
 |  | Mapa del disco | Muestra qué carpetas ocupan más y permite recorrerlas |
 |  | Archivos grandes | Localiza archivos de más de 100 MB |
 |  | Duplicados | Encuentra archivos con contenido idéntico |
 |  | Registro | Borra entradas que apuntan a archivos que ya no existen, con copia previa y restauración |
-| 4. Optimizar y reparar | Inicio | Activa o desactiva programas que arrancan con Windows |
+| 4. Optimizar y reparar | Inicio | Activa o desactiva programas, tareas y servicios de otros fabricantes que arrancan con Windows |
 |  | Acelerar | Diagnostica qué frena el equipo y permite apagar animaciones, transparencias y otras funciones |
 |  | Herramientas | Repara Windows, comprueba discos, restablece la red, crea puntos de restauración y más |
-| Cuando lo necesites | Instalar | Instala aplicaciones con winget, desde una lista propuesta o buscando |
+| Cuando lo necesites | Red | Averigua si falla el equipo, el router, internet o el DNS, y mide la velocidad |
+|  | Instalar | Instala aplicaciones con winget, desde una lista propuesta o buscando |
 |  | Cambio de PC | Guarda la lista de aplicaciones y los controladores antes de formatear, y los recupera después |
 |  | Equipo | Componentes, salud de los discos y batería |
+|  | Historial | Lo que Netto ha cambiado, en `Documentos\Netto\historial.txt` |
 
-Solo usan Internet Revisión, Windows y drivers (Windows Update), Aplicaciones, Instalar y Cambio de PC (winget). Reparar Windows, en Herramientas, también puede descargar archivos.
+Solo usan Internet Revisión, Windows y drivers (Windows Update), Aplicaciones, Instalar y Cambio de PC (winget), y Red (1.1.1.1 y la página de prueba de Microsoft). El test de velocidad usa los servidores públicos de [LibreSpeed](https://librespeed.org), solo al pulsar el botón, y gasta hasta unos 600 MB. Reparar Windows, en Herramientas, también puede descargar archivos.
 
 ## Cómo evita borrar de más
 
@@ -50,10 +52,10 @@ Limpiar el registro libera muy poco espacio y no acelera el equipo, y Microsoft 
 
 ## Qué no hace
 
-- **Limpiar la memoria RAM o desactivar servicios.** Windows ya gestiona la memoria, y vaciarla obliga a volver a leer del disco. Desactivar servicios sin saber cuáles suele causar fallos.
+- **Limpiar la memoria RAM o desactivar servicios de Windows.** Windows ya gestiona la memoria, y vaciarla obliga a volver a leer del disco. Inicio solo muestra servicios de otros fabricantes, y los pasa a manual uno a uno.
 - **Borrado seguro de discos y extensiones del navegador.** Sin implementar.
 - El historial de Firefox no se ofrece porque comparte archivo con los marcadores.
-- Inicio no muestra tareas programadas ni aplicaciones de Microsoft Store.
+- Inicio no muestra las tareas de Windows ni las aplicaciones de Microsoft Store.
 
 ## Compilar
 
@@ -76,7 +78,11 @@ El programa queda en `dist\Netto.exe`. El código usa C# 5, la versión que admi
 - `src/RegistryCleaner.cs`: limpieza del registro, copia y restauración.
 - `src/WindowsUpdates.cs`: Windows Update y controladores.
 - `src/SystemTools.cs`: diagnóstico, ajustes, herramientas y datos del equipo.
-- `src/App.cs`, `src/Pages.cs`, `src/InstallPage.cs`, `src/SystemPages.cs`, `src/ToolPages.cs`, `src/MainWindow.xaml`: interfaz.
+- `src/Health.cs`: revisión, seguridad y fallos.
+- `src/Transfer.cs`: copia para cambiar de PC y mapa del disco.
+- `src/Extras.cs`: historial, aplicaciones preinstaladas, tareas y servicios, y red.
+- `src/NetworkSpeed.cs`: test de velocidad.
+- `src/App.cs`, `src/HomePages.cs`, `src/HealthPages.cs`, `src/TransferPages.cs`, `src/HistoryPage.cs`, `src/Pages.cs`, `src/InstallPage.cs`, `src/SystemPages.cs`, `src/ToolPages.cs`, `src/MainWindow.xaml`: interfaz.
 - `tests/Tests.cs`: pruebas, dentro de una carpeta temporal y una clave de registro propias.
 
 ## Notas

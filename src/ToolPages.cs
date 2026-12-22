@@ -29,7 +29,9 @@ namespace Netto
                 try
                 {
                     tweak.Write(value);
-                    report(tweak.Name + (value ? ": activado." : ": desactivado."));
+                    string text = tweak.Name + (value ? ": activado." : ": desactivado.");
+                    report(text);
+                    History.Add("Acelerar", text);
                 }
                 catch (Exception ex) { report("No se ha podido cambiar: " + ex.Message); }
                 enabled = tweak.Read();
@@ -128,6 +130,7 @@ namespace Netto
             try
             {
                 using (Process.Start(tool.StartInfo())) { }
+                if (tool.Command != null) History.Add("Herramientas", tool.Name + ": ejecutado.");
                 status.Text = tool.Command != null ? tool.Name + ": sigue el resultado en la otra ventana." : tool.Name + " abierto.";
             }
             catch (Win32Exception ex)
