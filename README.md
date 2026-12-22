@@ -8,6 +8,7 @@ Navaja suiza para mantener Windows 10 y 11, de código abierto y portable: un so
 
 | Sección | Función |
 | --- | --- |
+| Revisión | Comprueba todo el equipo con un clic y lleva a lo que necesita atención |
 | Limpieza | Temporales, informes de errores, caché, historial y cookies de navegadores, papelera, descargas de Windows Update |
 | Acelerar | Diagnostica qué frena el equipo y permite apagar animaciones, transparencias y otras funciones |
 | Archivos grandes | Localiza archivos de más de 100 MB |
@@ -18,6 +19,8 @@ Navaja suiza para mantener Windows 10 y 11, de código abierto y portable: un so
 | Instalar | Instala aplicaciones con winget, desde una lista propuesta o buscando |
 | Actualizar | Busca e instala versiones nuevas con winget |
 | Windows y drivers | Instala actualizaciones y controladores desde Windows Update |
+| Seguridad | Antivirus, cortafuegos, cifrado, arranque seguro, TPM y fin de soporte de Windows |
+| Fallos | Explica pantallazos, apagados inesperados y programas o discos con errores |
 | Herramientas | Repara Windows, comprueba discos, restablece la red, crea puntos de restauración y más |
 | Equipo | Componentes, salud de los discos y batería |
 

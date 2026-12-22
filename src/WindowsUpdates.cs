@@ -10,6 +10,7 @@ namespace Netto
         public string Title;
         public string Detail;
         public bool IsDriver;
+        public bool Optional;
         /// <summary>Objeto IUpdate de Windows, necesario para instalar.</summary>
         public object Handle;
     }
@@ -41,9 +42,16 @@ namespace Netto
             {
                 dynamic update = found.Updates.Item(i);
                 bool driver = (int)update.Type == 2;
-                items.Add(new WindowsUpdateItem { Title = (string)update.Title, IsDriver = driver, Detail = Describe(update, driver), Handle = update });
+                items.Add(new WindowsUpdateItem { Title = (string)update.Title, IsDriver = driver, Optional = IsOptional(update), Detail = Describe(update, driver), Handle = update });
             }
             return items;
+        }
+
+        static bool IsOptional(dynamic update)
+        {
+            try { return (bool)update.BrowseOnly; }
+            catch (Microsoft.CSharp.RuntimeBinder.RuntimeBinderException) { return false; }
+            catch (COMException) { return false; }
         }
 
         static string Describe(dynamic update, bool driver)
@@ -52,7 +60,7 @@ namespace Netto
             try
             {
                 if (driver) text = (string)update.DriverModel + ", " + ((DateTime)update.DriverVerDate).ToShortDateString();
-                if ((bool)update.BrowseOnly) text += (text.Length > 0 ? ". " : "") + "Opcional";
+                if (IsOptional(update)) text += (text.Length > 0 ? ". " : "") + "Opcional";
             }
             catch (Microsoft.CSharp.RuntimeBinder.RuntimeBinderException) { }
             catch (COMException) { }

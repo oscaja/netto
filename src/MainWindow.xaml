@@ -135,6 +135,19 @@
         </DockPanel>
       </Border>
     </DataTemplate>
+    <DataTemplate x:Key="ReviewRow">
+      <Border BorderBrush="#E3E7EB" BorderThickness="0,0,0,1" Padding="16,9">
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Content="Abrir" Tag="{Binding}" Style="{StaticResource Plain}" Padding="14,5" Margin="16,0,0,0"
+                  VerticalAlignment="Center" AutomationProperties.Name="{Binding Section}"/>
+          <TextBlock DockPanel.Dock="Right" Text="{Binding Value}" FontWeight="{Binding Weight}" Margin="16,0,0,0" VerticalAlignment="Center"/>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Text="{Binding Name}" FontWeight="{Binding Weight}"/>
+            <TextBlock Text="{Binding Detail}" FontSize="12" Foreground="#55626F" TextWrapping="Wrap"/>
+          </StackPanel>
+        </DockPanel>
+      </Border>
+    </DataTemplate>
     <Style x:Key="Hint" TargetType="TextBlock">
       <Setter Property="Foreground" Value="#55626F"/>
       <Setter Property="TextWrapping" Value="Wrap"/>
@@ -177,6 +190,20 @@
     </StackPanel>
 
     <TabControl x:Name="Tabs" TabStripPlacement="Left" Background="Transparent" BorderThickness="0" Padding="0">
+      <TabItem x:Name="RevTab" Header="Revisión">
+        <DockPanel Margin="24,0,24,20">
+          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="Comprueba el equipo de una vez y te lleva a lo que necesita atención. No cambia nada."/>
+          <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <Button x:Name="RevStart" DockPanel.Dock="Right" Content="Revisar equipo" Style="{StaticResource Primary}"/>
+            <TextBlock x:Name="RevStatus" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0" AutomationProperties.LiveSetting="Polite"/>
+          </DockPanel>
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <Border Background="White" BorderBrush="#D5DBE1" BorderThickness="1" CornerRadius="6" Margin="0,0,8,0" VerticalAlignment="Top">
+              <ItemsControl x:Name="RevList" Focusable="False" ItemTemplate="{StaticResource ReviewRow}"/>
+            </Border>
+          </ScrollViewer>
+        </DockPanel>
+      </TabItem>
       <TabItem Header="Limpieza">
         <DockPanel>
     <Border DockPanel.Dock="Bottom" Background="White" BorderBrush="#D5DBE1" BorderThickness="0,1,0,0" Padding="24,14">
@@ -430,6 +457,36 @@
               </DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
             </GridView></ListView.View>
           </ListView>
+        </DockPanel>
+      </TabItem>
+      <TabItem x:Name="SecTab" Header="Seguridad">
+        <DockPanel Margin="24,0,24,20">
+          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="Protecciones de Windows. Netto solo las consulta: los cambios se hacen en Windows."/>
+          <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <Button x:Name="SecRefresh" DockPanel.Dock="Right" Content="Volver a comprobar" Style="{StaticResource Plain}"/>
+            <Button x:Name="SecOpen" DockPanel.Dock="Right" Content="Seguridad de Windows" Style="{StaticResource Plain}" Margin="0,0,10,0"/>
+            <TextBlock x:Name="SecStatus" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0" AutomationProperties.LiveSetting="Polite"/>
+          </DockPanel>
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <Border Background="White" BorderBrush="#D5DBE1" BorderThickness="1" CornerRadius="6" Margin="0,0,8,0" VerticalAlignment="Top">
+              <ItemsControl x:Name="SecList" Focusable="False" ItemTemplate="{StaticResource CheckInfoRow}"/>
+            </Border>
+          </ScrollViewer>
+        </DockPanel>
+      </TabItem>
+      <TabItem x:Name="FalTab" Header="Fallos">
+        <DockPanel Margin="24,0,24,20">
+          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="Pantallazos, apagados inesperados, programas y discos con errores en los últimos 30 días."/>
+          <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <Button x:Name="FalRefresh" DockPanel.Dock="Right" Content="Volver a comprobar" Style="{StaticResource Plain}"/>
+            <Button x:Name="FalOpen" DockPanel.Dock="Right" Content="Historial de Windows" Style="{StaticResource Plain}" Margin="0,0,10,0"/>
+            <TextBlock x:Name="FalStatus" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0" AutomationProperties.LiveSetting="Polite"/>
+          </DockPanel>
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <Border Background="White" BorderBrush="#D5DBE1" BorderThickness="1" CornerRadius="6" Margin="0,0,8,0" VerticalAlignment="Top">
+              <ItemsControl x:Name="FalList" Focusable="False" ItemTemplate="{StaticResource CheckInfoRow}"/>
+            </Border>
+          </ScrollViewer>
         </DockPanel>
       </TabItem>
       <TabItem x:Name="TooTab" Header="Herramientas">

@@ -116,7 +116,7 @@ namespace Netto
         const string Storage = @"root\Microsoft\Windows\Storage";
 
         /// <summary>Consulta WMI que devuelve una lista vacía si el equipo no ofrece ese dato.</summary>
-        static List<Dictionary<string, object>> Query(string scope, string type, params string[] fields)
+        internal static List<Dictionary<string, object>> Query(string scope, string type, params string[] fields)
         {
             var rows = new List<Dictionary<string, object>>();
             try
@@ -167,21 +167,27 @@ namespace Netto
 
         public static List<InfoRow> Diagnose()
         {
-            var rows = new List<InfoRow>();
-            rows.Add(StartupAdvice(StartupItems.List().Count(i => i.Enabled)));
             var drive = new DriveInfo(Path.GetPathRoot(Environment.SystemDirectory));
-            rows.Add(SpaceAdvice(drive.AvailableFreeSpace, drive.TotalSize));
+            var rows = new List<InfoRow> { StartupAdvice(StartupItems.List().Count(i => i.Enabled)), SpaceAdvice(drive.AvailableFreeSpace, drive.TotalSize) };
+            rows.AddRange(Performance());
+            return rows.OrderByDescending(r => r.Warning).ToList();
+        }
+
+        /// <summary>Memoria, tiempo encendido, reinicio pendiente y tipo de disco.</summary>
+        public static List<InfoRow> Performance()
+        {
+            var rows = new List<InfoRow>();
             var memory = new MemoryStatus { Length = (uint)Marshal.SizeOf(typeof(MemoryStatus)) };
             if (GlobalMemoryStatusEx(ref memory)) rows.Add(MemoryAdvice(memory.Load, memory.Total));
             rows.Add(new InfoRow { Name = "Programas que más memoria usan", Value = "", Detail = TopProcesses() });
             rows.Add(UptimeAdvice(TimeSpan.FromMilliseconds(GetTickCount64())));
             if (WindowsUpdate.RestartPending())
                 rows.Add(new InfoRow { Name = "Reinicio pendiente", Value = "Sí", Warning = true, Detail = "Windows Update necesita reiniciar para terminar." });
-            int media = SystemDiskMedia(drive.Name[0]);
+            int media = SystemDiskMedia(Environment.SystemDirectory[0]);
             if (media == 3) rows.Add(new InfoRow { Name = "Tipo de disco", Value = "Mecánico", Warning = true,
                 Detail = "Pasar Windows a un SSD es la mejora que más se nota." });
             else if (media == 4) rows.Add(new InfoRow { Name = "Tipo de disco", Value = "SSD", Detail = "Adecuado." });
-            return rows.OrderByDescending(r => r.Warning).ToList();
+            return rows;
         }
 
         static string TopProcesses()
@@ -232,12 +238,7 @@ namespace Netto
             foreach (var gpu in Query(cim, "Win32_VideoController", "Name", "DriverVersion"))
                 add("Componentes", "Gráficos", Text(gpu["Name"]) + ", controlador " + Text(gpu["DriverVersion"]), false);
 
-            foreach (var disk in Query(Storage, "MSFT_PhysicalDisk", "FriendlyName", "MediaType", "HealthStatus", "Size"))
-            {
-                int media = Convert.ToInt32(disk["MediaType"]), health = Convert.ToInt32(disk["HealthStatus"]);
-                add("Discos", Text(disk["FriendlyName"]), (media == 3 ? "Mecánico, " : media == 4 ? "SSD, " : "") + Format.Bytes(Convert.ToInt64(disk["Size"])) + ". Salud: "
-                    + (health == 0 ? "correcta" : health == 1 ? "con avisos. Haz copia de tus datos" : health == 2 ? "mala. Haz copia de tus datos ya" : "desconocida"), health == 1 || health == 2);
-            }
+            rows.AddRange(Disks());
             foreach (var d in DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.Fixed && d.IsReady))
                 add("Discos", "Unidad " + d.Name[0], Format.Bytes(d.AvailableFreeSpace) + " libres de " + Format.Bytes(d.TotalSize), d.AvailableFreeSpace < d.TotalSize * 0.1);
 
@@ -245,6 +246,19 @@ namespace Netto
             foreach (var b in Query(cim, "Win32_Battery", "EstimatedChargeRemaining"))
                 add("Batería", "Carga", Text(b["EstimatedChargeRemaining"]) + " %" + (full.Count > 0 ? ". Capacidad actual: "
                     + (Convert.ToInt64(full[0]["FullChargedCapacity"]) / 1000.0).ToString("N1") + " Wh" : "") + ". Más datos en Herramientas, Informe de la batería", false);
+            return rows;
+        }
+
+        public static List<InfoRow> Disks()
+        {
+            var rows = new List<InfoRow>();
+            foreach (var disk in Query(Storage, "MSFT_PhysicalDisk", "FriendlyName", "MediaType", "HealthStatus", "Size"))
+            {
+                int media = Convert.ToInt32(disk["MediaType"]), health = Convert.ToInt32(disk["HealthStatus"]);
+                rows.Add(new InfoRow { Group = "Discos", Name = Text(disk["FriendlyName"]), Warning = health == 1 || health == 2,
+                    Detail = (media == 3 ? "Mecánico, " : media == 4 ? "SSD, " : "") + Format.Bytes(Convert.ToInt64(disk["Size"])) + ". Salud: "
+                        + (health == 0 ? "correcta" : health == 1 ? "con avisos. Haz copia de tus datos" : health == 2 ? "mala. Haz copia de tus datos ya" : "desconocida") });
+            }
             return rows;
         }
 

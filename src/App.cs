@@ -95,6 +95,10 @@ namespace Netto
             new UpdatesPage(Window);
             new InstallPage(Window);
             new RegistryPage(Window, admin);
+            new ReviewPage(Window);
+            new ChecksPage(Window, "Sec", Security.Check, "Todo en orden.", new ProcessStartInfo("windowsdefender:") { UseShellExecute = true });
+            new ChecksPage(Window, "Fal", () => Failures.Summarize(Failures.List()), "Nada grave ni repetido en los últimos " + Failures.Days + " días.",
+                new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "perfmon.exe"), "/rel") { UseShellExecute = true });
             new SpeedPage(Window);
             new ToolsPage(Window);
             new ComputerPage(Window);

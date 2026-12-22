@@ -1,5 +1,6 @@
 // Pruebas del motor. Solo trabajan dentro de una carpeta propia creada en %TEMP%.
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -115,6 +116,7 @@ static class Tests
             TestInstall();
             TestRegistry(sandbox);
             TestSystemTools();
+            TestHealth();
             if (Environment.GetEnvironmentVariable("NETTO_TEST_RECYCLE") == "1")
             {
                 string trash = Make(Path.Combine(sandbox, "netto-prueba-papelera.txt"), 0);
@@ -317,6 +319,39 @@ static class Tests
         Check(tools.All(t => t.StartInfo().UseShellExecute && (t.StartInfo().Verb == "runas") == t.Admin && t.StartInfo().FileName.EndsWith("cmd.exe")),
             "herramientas: piden administrador solo cuando hace falta");
         Check(SystemTool.Shortcuts().Where(t => t.File.Contains(":\\")).All(t => File.Exists(t.File)), "herramientas: los accesos directos existen");
+    }
+
+    static void TestHealth()
+    {
+        Check(!Security.HealthAdvice("a", 0, "", "").Warning && Security.HealthAdvice("a", 2, "", "").Warning && Security.HealthAdvice("a", 1, "", "").Warning
+            && !Security.HealthAdvice("a", -1, "", "").Warning && Security.HealthAdvice("a", -1, "", "").Value == "Desconocido", "seguridad: lo desconocido ni alarma ni se da por bueno");
+        Check(Security.EncryptionAdvice("C:", 2, true).Warning && !Security.EncryptionAdvice("C:", 2, false).Warning && !Security.EncryptionAdvice("C:", 1, true).Warning
+            && Security.EncryptionAdvice("C:", 5, false).Warning && Security.EncryptionAdvice("C:", null, true).Value == "Desconocido", "seguridad: cifrado");
+        var day = new DateTime(2026, 12, 22);
+        Check(Security.SupportAdvice(26100, "Professional", "", day).Warning && !Security.SupportAdvice(26100, "Enterprise", "", day).Warning
+            && !Security.SupportAdvice(26300, "Core", "", day).Warning && Security.SupportAdvice(19045, "Core", "", day).Warning
+            && !Security.SupportAdvice(19044, "EnterpriseS", "", day).Warning && !Security.SupportAdvice(26100, "Professional", "", new DateTime(2026, 10, 13)).Warning
+            && !Security.SupportAdvice(99999, "Core", "", day).Warning, "seguridad: fin de soporte según edición");
+        var security = Security.Check();
+        Check(security.Count >= 9 && security.All(r => r.Name.Length > 0 && r.Value.Length > 0 && r.Detail.Length > 0), "seguridad: lee este equipo");
+
+        Func<FailureKind, int, string, Failure> at = (k, minutes, s) => new Failure { Kind = k, Time = day.AddMinutes(minutes), Subject = s };
+        var merged = Failures.MergeShutdowns(new List<Failure> { at(FailureKind.BlueScreen, 0, "0x18B") },
+            new List<Failure> { at(FailureKind.BlueScreen, -1, "0x18B"), at(FailureKind.Shutdown, 60, ""), at(FailureKind.BlueScreen, 120, "0x9F") });
+        Check(merged.Count == 3, "fallos: un pantallazo no se cuenta dos veces");
+        var rows = Failures.Summarize(Enumerable.Range(0, 5).Select(i => at(FailureKind.Crash, i, i % 2 == 0 ? "A.exe" : "a.EXE"))
+            .Concat(new[] { at(FailureKind.Hang, 9, "b.exe"), at(FailureKind.Shutdown, 9, ""), at(FailureKind.BlueScreen, 9, "0x18B") }));
+        Check(rows.Count == 4 && rows[0].Name == "Pantallazo azul 0x18B" && rows[1].Value == "5 veces" && rows[1].Warning && !rows[2].Warning && !rows[3].Warning,
+            "fallos: agrupa y avisa de lo grave o repetido");
+        Check(Failures.ExplainStop("0x18B").StartsWith("SECURE_KERNEL_ERROR") && Failures.ExplainStop("0xFFFF").Contains("Microsoft") && Failures.ExplainStop("x").Length > 0
+            && Failures.DiskName(@"\Device\Harddisk1\DR2") == "Disco 1", "fallos: explica los códigos");
+        Check(Failures.Summarize(Failures.List()).All(r => r.Name.Length > 0 && r.Detail.Length > 0), "fallos: lee los registros de este equipo");
+
+        Check(ReviewCheck.Combine(new[] { new InfoRow { Name = "x", Warning = true }, new InfoRow { Name = "y" } }, "").Detail == "x." && !ReviewCheck.Combine(new InfoRow[0], "").Warning
+            && ReviewCheck.Pending(0, 2).Value == "Al día" && ReviewCheck.Pending(1, 0).Warning && !ReviewCheck.Cleanable(5).Warning && ReviewCheck.Cleanable(1L << 30).Warning,
+            "revisión: resume cada apartado");
+        string xaml = File.Exists(@"src\MainWindow.xaml") ? File.ReadAllText(@"src\MainWindow.xaml") : null;
+        Check(xaml != null && ReviewCheck.List().All(c => xaml.Contains("Header=\"" + c.Section + "\">")), "revisión: cada apartado lleva a una sección que existe");
     }
 
     static string Dump(string path)
