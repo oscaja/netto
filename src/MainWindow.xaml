@@ -1,0 +1,265 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Netto" Width="1000" Height="760" MinWidth="820" MinHeight="480"
+        WindowStartupLocation="CenterScreen" Background="#F2F4F6"
+        FontFamily="Segoe UI" FontSize="14" Foreground="#17212B"
+        UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+  <Window.Resources>
+    <BooleanToVisibilityConverter x:Key="Show"/>
+
+    <Style x:Key="Plain" TargetType="Button">
+      <Setter Property="Background" Value="White"/>
+      <Setter Property="Foreground" Value="#17212B"/>
+      <Setter Property="BorderBrush" Value="#B9C2CB"/>
+      <Setter Property="Padding" Value="18,9"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="B" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="1" CornerRadius="5" Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Opacity" Value="0.88"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="B" Property="Opacity" Value="0.75"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="B" Property="Opacity" Value="0.45"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="#17212B"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource Plain}">
+      <Setter Property="Background" Value="#0F5C73"/>
+      <Setter Property="BorderBrush" Value="#0F5C73"/>
+      <Setter Property="Foreground" Value="White"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+    <Style x:Key="Link" TargetType="Button">
+      <Setter Property="Foreground" Value="#0F5C73"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <TextBlock Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" TextDecorations="Underline" FontSize="12"/>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <DataTemplate x:Key="Row">
+      <Border BorderBrush="#E3E7EB" BorderThickness="0,0,0,1" Padding="16,10">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+          </Grid.ColumnDefinitions>
+          <CheckBox IsChecked="{Binding Selected}" IsEnabled="{Binding CanSelect}" VerticalContentAlignment="Center"
+                    AutomationProperties.Name="{Binding Name}">
+            <StackPanel Margin="8,0,0,0">
+              <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+              <TextBlock Text="{Binding Note}" FontSize="12" Foreground="#55626F" TextWrapping="Wrap"/>
+            </StackPanel>
+          </CheckBox>
+          <StackPanel Grid.Column="1" MinWidth="92" Margin="16,0,0,0" VerticalAlignment="Center">
+            <TextBlock Text="{Binding SizeText}" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+            <Button Content="Ver archivos" Style="{StaticResource Link}" HorizontalAlignment="Right"
+                    Tag="{Binding}" Visibility="{Binding HasFiles, Converter={StaticResource Show}}"/>
+          </StackPanel>
+        </Grid>
+      </Border>
+    </DataTemplate>
+    <Style TargetType="TabItem">
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TabItem">
+            <Border x:Name="B" Padding="16,10" Margin="12,0,0,2" CornerRadius="5" Background="Transparent" MinWidth="156">
+              <TextBlock x:Name="T" Text="{TemplateBinding Header}"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="#E3E8EC"/></Trigger>
+              <Trigger Property="IsSelected" Value="True">
+                <Setter TargetName="B" Property="Background" Value="#D3E3E9"/>
+                <Setter TargetName="T" Property="FontWeight" Value="SemiBold"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="T" Property="TextDecorations" Value="Underline"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="Hint" TargetType="TextBlock">
+      <Setter Property="Foreground" Value="#55626F"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+      <Setter Property="Margin" Value="0,4,0,12"/>
+    </Style>
+    <Style x:Key="Grid" TargetType="ListView">
+      <Setter Property="BorderBrush" Value="#D5DBE1"/>
+      <Setter Property="Background" Value="White"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="VirtualizingPanel.IsVirtualizingWhenGrouping" Value="True"/>
+      <Setter Property="ItemContainerStyle">
+        <Setter.Value><Style TargetType="ListViewItem"><Setter Property="Foreground" Value="#17212B"/></Style></Setter.Value>
+      </Setter>
+    </Style>
+    <DataTemplate x:Key="FileCheck">
+      <CheckBox IsChecked="{Binding Selected, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding Path}"/>
+    </DataTemplate>
+  </Window.Resources>
+
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Top" Margin="24,20,24,14">
+      <DockPanel>
+        <TextBlock x:Name="DiskText" DockPanel.Dock="Right" VerticalAlignment="Bottom" Foreground="#55626F"/>
+        <TextBlock Text="Netto" FontSize="26" FontWeight="SemiBold"/>
+      </DockPanel>
+      <ProgressBar x:Name="DiskBar" Height="8" Margin="0,8,0,0" Maximum="1" Foreground="#0F5C73" Background="#DCE2E7" BorderThickness="0"
+                   AutomationProperties.Name="Espacio usado en el disco"/>
+    </StackPanel>
+
+    <TabControl x:Name="Tabs" TabStripPlacement="Left" Background="Transparent" BorderThickness="0" Padding="0">
+      <TabItem Header="Limpieza">
+        <DockPanel>
+    <Border DockPanel.Dock="Bottom" Background="White" BorderBrush="#D5DBE1" BorderThickness="0,1,0,0" Padding="24,14">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button x:Name="ScanButton" Content="Analizar" Style="{StaticResource Primary}"/>
+          <Button x:Name="CleanButton" Content="Limpiar" Style="{StaticResource Primary}" Margin="10,0,0,0" Visibility="Collapsed"/>
+          <Button x:Name="CancelButton" Content="Cancelar" Style="{StaticResource Plain}" Visibility="Collapsed"/>
+        </StackPanel>
+        <TextBlock x:Name="StatusText" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0"
+                   AutomationProperties.LiveSetting="Polite"
+                   Text="Analiza primero. No se borra nada hasta que lo confirmes."/>
+      </DockPanel>
+    </Border>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="24,0">
+      <StackPanel Margin="0,0,0,20">
+        <TextBlock Text="Tu usuario" Foreground="#55626F" Margin="0,4,0,6"/>
+        <Border Background="White" BorderBrush="#D5DBE1" BorderThickness="1" CornerRadius="6">
+          <ItemsControl x:Name="UserList" ItemTemplate="{StaticResource Row}" Focusable="False"/>
+        </Border>
+        <DockPanel Margin="0,18,0,6">
+          <Button x:Name="AdminButton" DockPanel.Dock="Right" Content="Reiniciar como administrador" Style="{StaticResource Link}" VerticalAlignment="Center"/>
+          <TextBlock Text="Sistema" Foreground="#55626F"/>
+        </DockPanel>
+        <Border Background="White" BorderBrush="#D5DBE1" BorderThickness="1" CornerRadius="6">
+          <ItemsControl x:Name="SystemList" ItemTemplate="{StaticResource Row}" Focusable="False"/>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+        </DockPanel>
+      </TabItem>
+      <TabItem Header="Archivos grandes">
+        <DockPanel Margin="24,0,24,20">
+          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="Archivos de más de 100 MB. No busca en AppData, Windows, Archivos de programa ni carpetas ocultas."/>
+          <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+            <Button x:Name="BigSearch" DockPanel.Dock="Right" Content="Buscar" Style="{StaticResource Primary}"/>
+            <Button x:Name="BigFolder" DockPanel.Dock="Right" Content="Cambiar carpeta" Style="{StaticResource Plain}" Margin="12,0,10,0"/>
+            <TextBlock x:Name="BigPath" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+          </DockPanel>
+          <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <Button x:Name="BigDelete" DockPanel.Dock="Right" Content="Enviar a la papelera" Style="{StaticResource Primary}" IsEnabled="False"/>
+            <Button x:Name="BigShow" DockPanel.Dock="Right" Content="Abrir ubicación" Style="{StaticResource Plain}" Margin="0,0,10,0"/>
+            <TextBlock x:Name="BigStatus" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0"/>
+          </DockPanel>
+          <ListView x:Name="BigList" Style="{StaticResource Grid}">
+            <ListView.View><GridView>
+              <GridViewColumn Width="34" CellTemplate="{StaticResource FileCheck}"/>
+              <GridViewColumn Header="Tamaño" Width="80" DisplayMemberBinding="{Binding SizeText}"/>
+              <GridViewColumn Header="Nombre" Width="230" DisplayMemberBinding="{Binding Name}"/>
+              <GridViewColumn Header="Modificado" Width="90" DisplayMemberBinding="{Binding Modified}"/>
+              <GridViewColumn Header="Carpeta" Width="280" DisplayMemberBinding="{Binding Folder}"/>
+            </GridView></ListView.View>
+          </ListView>
+        </DockPanel>
+      </TabItem>
+      <TabItem Header="Duplicados">
+        <DockPanel Margin="24,0,24,20">
+          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="Archivos de más de 1 MB con contenido idéntico, comprobado con SHA-256. Omite las DLL. Siempre se conserva una copia."/>
+          <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+            <Button x:Name="DupSearch" DockPanel.Dock="Right" Content="Buscar" Style="{StaticResource Primary}"/>
+            <Button x:Name="DupFolder" DockPanel.Dock="Right" Content="Cambiar carpeta" Style="{StaticResource Plain}" Margin="12,0,10,0"/>
+            <TextBlock x:Name="DupPath" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+          </DockPanel>
+          <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <Button x:Name="DupDelete" DockPanel.Dock="Right" Content="Enviar a la papelera" Style="{StaticResource Primary}" IsEnabled="False"/>
+            <Button x:Name="DupShow" DockPanel.Dock="Right" Content="Abrir ubicación" Style="{StaticResource Plain}" Margin="0,0,10,0"/>
+            <Button x:Name="DupMark" DockPanel.Dock="Right" Content="Marcar copias" Style="{StaticResource Plain}" Margin="0,0,10,0"/>
+            <TextBlock x:Name="DupStatus" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0"/>
+          </DockPanel>
+          <ListView x:Name="DupList" Style="{StaticResource Grid}">
+            <ListView.GroupStyle><GroupStyle><GroupStyle.HeaderTemplate><DataTemplate>
+              <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="6,10,0,4"/>
+            </DataTemplate></GroupStyle.HeaderTemplate></GroupStyle></ListView.GroupStyle>
+            <ListView.View><GridView>
+              <GridViewColumn Width="34" CellTemplate="{StaticResource FileCheck}"/>
+              <GridViewColumn Header="Tamaño" Width="80" DisplayMemberBinding="{Binding SizeText}"/>
+              <GridViewColumn Header="Nombre" Width="230" DisplayMemberBinding="{Binding Name}"/>
+              <GridViewColumn Header="Modificado" Width="90" DisplayMemberBinding="{Binding Modified}"/>
+              <GridViewColumn Header="Carpeta" Width="280" DisplayMemberBinding="{Binding Folder}"/>
+            </GridView></ListView.View>
+          </ListView>
+        </DockPanel>
+      </TabItem>
+      <TabItem Header="Inicio">
+        <DockPanel Margin="24,0,24,20">
+          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="Programas que arrancan con Windows. Desmárcalos para que no lo hagan; no se borran y puedes volver a activarlos."/>
+          <TextBlock x:Name="StartStatus" DockPanel.Dock="Bottom" Margin="0,12,0,0" TextWrapping="Wrap"/>
+          <ListView x:Name="StartList" Style="{StaticResource Grid}">
+            <ListView.View><GridView>
+              <GridViewColumn Header="Activo" Width="56"><GridViewColumn.CellTemplate><DataTemplate>
+                <CheckBox IsChecked="{Binding Enabled, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanChange}" AutomationProperties.Name="{Binding Name}"/>
+              </DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>
+              <GridViewColumn Header="Nombre" Width="210" DisplayMemberBinding="{Binding Name}"/>
+              <GridViewColumn Header="Para" Width="150" DisplayMemberBinding="{Binding Scope}"/>
+              <GridViewColumn Header="Orden" Width="320" DisplayMemberBinding="{Binding Command}"/>
+            </GridView></ListView.View>
+          </ListView>
+        </DockPanel>
+      </TabItem>
+      <TabItem Header="Programas">
+        <DockPanel Margin="24,0,24,20">
+          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="Abre el desinstalador del propio programa. Las aplicaciones de Microsoft Store no aparecen aquí."/>
+          <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+            <TextBlock Text="Filtrar" VerticalAlignment="Center" Margin="0,0,10,0"/>
+            <TextBox x:Name="AppFilter" Padding="6,7" AutomationProperties.Name="Filtrar programas"/>
+          </DockPanel>
+          <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <Button x:Name="AppRemove" DockPanel.Dock="Right" Content="Desinstalar" Style="{StaticResource Primary}" IsEnabled="False"/>
+            <Button x:Name="AppReload" DockPanel.Dock="Right" Content="Actualizar lista" Style="{StaticResource Plain}" Margin="0,0,10,0"/>
+            <TextBlock x:Name="AppStatus" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0"/>
+          </DockPanel>
+          <ListView x:Name="AppList" Style="{StaticResource Grid}" SelectionMode="Single">
+            <ListView.View><GridView>
+              <GridViewColumn Header="Nombre" Width="300" DisplayMemberBinding="{Binding Name}"/>
+              <GridViewColumn Header="Editor" Width="200" DisplayMemberBinding="{Binding Publisher}"/>
+              <GridViewColumn Header="Versión" Width="130" DisplayMemberBinding="{Binding Version}"/>
+              <GridViewColumn Header="Tamaño" Width="90" DisplayMemberBinding="{Binding SizeText}"/>
+            </GridView></ListView.View>
+          </ListView>
+        </DockPanel>
+      </TabItem>
+      <TabItem Header="Actualizar">
+        <DockPanel Margin="24,0,24,20">
+          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="Busca versiones nuevas con winget, el gestor de paquetes de Windows. Es la única sección que usa Internet, y algunos programas pedirán permiso de administrador."/>
+          <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <Button x:Name="UpdInstall" DockPanel.Dock="Right" Content="Actualizar" Style="{StaticResource Primary}"/>
+            <Button x:Name="UpdSearch" DockPanel.Dock="Right" Content="Buscar" Style="{StaticResource Plain}" Margin="0,0,10,0"/>
+            <Button x:Name="UpdMark" DockPanel.Dock="Right" Content="Marcar todos" Style="{StaticResource Plain}" Margin="0,0,10,0"/>
+            <TextBlock x:Name="UpdStatus" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0" AutomationProperties.LiveSetting="Polite"/>
+          </DockPanel>
+          <ListView x:Name="UpdList" Style="{StaticResource Grid}">
+            <ListView.View><GridView>
+              <GridViewColumn Width="34" CellTemplate="{StaticResource FileCheck}"/>
+              <GridViewColumn Header="Nombre" Width="270" DisplayMemberBinding="{Binding Name}"/>
+              <GridViewColumn Header="Instalada" Width="110" DisplayMemberBinding="{Binding Current}"/>
+              <GridViewColumn Header="Disponible" Width="110" DisplayMemberBinding="{Binding Available}"/>
+              <GridViewColumn Header="Estado" Width="210" DisplayMemberBinding="{Binding State}"/>
+            </GridView></ListView.View>
+          </ListView>
+        </DockPanel>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</Window>
