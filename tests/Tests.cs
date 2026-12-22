@@ -294,7 +294,7 @@ static class Tests
     static void TestSelfUpdate(string sandbox)
     {
         const string Good = "https://github.com/oscaja/netto/releases/download/v1.2.3/";
-        Func<string, string, string, NettoRelease> read = (tag, exe, sums) => SelfUpdate.Parse("{\"tag_name\":\"" + tag + "\",\"body\":\"a\\r\\nb\",\"assets\":["
+        Func<string, string, string, NettoRelease> read = (tag, exe, sums) => SelfUpdate.Parse("{\"tag_name\":\"" + tag + "\",\"body\":\"a\\r\\nb\\r\\n\\r\\n## Permisos\\r\\nc\",\"assets\":["
             + "{\"name\":\"Netto.exe\",\"browser_download_url\":\"" + exe + "\"},{\"name\":\"SHA256SUMS.txt\",\"browser_download_url\":\"" + sums + "\"}]}");
         var release = read("v1.2.3", Good + "Netto.exe", Good + "SHA256SUMS.txt");
         Check(release != null && release.Version == new Version(1, 2, 3) && release.Notes == "a\nb" && release.Exe.AbsoluteUri == Good + "Netto.exe", "actualizar Netto: lee la versión publicada");

@@ -102,7 +102,10 @@ jobs:
           version=$(sed -nE 's/.*AssemblyVersion\("([0-9]+\.[0-9]+\.[0-9]+)\.0"\).*/\1/p' src/AssemblyInfo.cs)
           test -n "$version"
           if gh release view "v$version" > /dev/null 2>&1; then echo "La $version ya está publicada."; exit 0; fi
-          gh release create "v$version" Netto.exe SHA256SUMS.txt --target "$GITHUB_SHA" --title "Netto $version" --notes-file NOVEDADES.md
+          # La página de descarga lleva las novedades y el apartado de permisos del README.
+          { cat NOVEDADES.md; echo; awk '/^## /{on=/dar permisos$/} on' README.md; } > notas.md
+          grep -q 'Ejecutar de todas formas' notas.md
+          gh release create "v$version" Netto.exe SHA256SUMS.txt --target "$GITHUB_SHA" --title "Netto $version" --notes-file notas.md
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
