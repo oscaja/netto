@@ -1,6 +1,5 @@
-- Dispositivos conectados: qué equipos hay en tu red y aviso de los nuevos.
-- Estabilidad de la conexión: mide cortes y retrasos y dice si falla tu wifi o tu operador.
-- Cobertura por habitaciones: mide la señal en cada sitio de tu casa y ve dónde llega mal.
+- Ver la MAC de los dispositivos de tu red, con su fabricante. Es una opción avanzada que necesita la aplicación Shizuku. Netto te guía paso a paso.
+- Con la MAC se reconocen mejor los equipos nuevos.
 
 ## Instalar
 
@@ -9,7 +8,7 @@
 3. Toca **Instalar**. Si Google Play Protect avisa de que no conoce la aplicación, toca **Más detalles** y **Instalar de todas formas**. Avisa porque Netto no está en Google Play.
 4. Al terminar puedes desactivar **Permitir de esta fuente**.
 
-Si ya tienes Netto 0.2.0, se actualiza encima y conserva sus datos. Si tenías una versión de prueba, desinstálala antes: llevaba otra firma.
+Si ya tienes Netto 0.2.0 o 0.3.0, se actualiza encima y conserva sus datos. Si tenías una versión de prueba, desinstálala antes: llevaba otra firma.
 
 ## Permisos
 

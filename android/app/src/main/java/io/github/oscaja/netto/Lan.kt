@@ -20,13 +20,16 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** Lo encontrado en una dirección. ids son sus señas fijas: sin ninguna no se puede saber si ya estaba antes. */
-class Found(val ip: String, val name: String, val maker: String, val ids: Set<String>, val router: Boolean = false, val self: Boolean = false)
+class Found(val ip: String, val name: String, val maker: String, val ids: Set<String>, val router: Boolean = false, val self: Boolean = false, val mac: String = "")
 
 class Neighbor(val ip: String, val name: String, val maker: String, val ids: Set<String>, val seen: Long, val known: Boolean)
 
 enum class Presence(val label: String) { NEW("Nuevo"), HERE("Conectado"), AWAY("No está ahora") }
 
-class Seen(val ip: String, val name: String, val maker: String, val presence: Presence, val role: String, val identified: Boolean)
+class Seen(val ip: String, val name: String, val maker: String, val presence: Presence, val role: String, val identified: Boolean, val mac: String = "")
+
+/** Una línea de la tabla de vecinos del sistema. fresh: el equipo ha contestado hace unos segundos. */
+class Arp(val ip: String, val mac: String, val fresh: Boolean)
 
 object Lan {
     private const val MONTH = 30L * 24 * 3600 * 1000
@@ -118,10 +121,51 @@ object Lan {
 
     fun privateMac(mac: String) = mac.length > 1 && mac[1].uppercaseChar() in "26AE"
 
+    // --- Dirección física, solo con Shizuku ---
+
+    /** Lee la salida de «ip neigh» y se queda con las de esa tarjeta que tienen MAC. */
+    fun parseArp(text: String, card: String): List<Arp> = text.lines().mapNotNull { line ->
+        val w = line.trim().split(Regex("\\s+"))
+        val mac = w.getOrNull(w.indexOf("lladdr") + 1).orEmpty().uppercase()
+        if (w.size < 6 || w[1] != "dev" || w[2] != card || "lladdr" !in w || w.last() == "FAILED" || !Regex("([0-9A-F]{2}:){5}[0-9A-F]{2}").matches(mac) || mac == "00:00:00:00:00:00") null
+        else Arp(w[0], mac, w.last() == "REACHABLE")
+    }
+
+    /** El fabricante de cada MAC, de una lista con un nombre, un tabulador y sus prefijos de seis cifras por línea. */
+    fun makers(lines: Sequence<String>, macs: Collection<String>): Map<String, String> {
+        val wanted = macs.filterNot(::privateMac).groupBy { it.replace(":", "").take(6) }
+        val result = HashMap<String, String>()
+        for (line in lines) {
+            val tab = line.indexOf('\t')
+            for (i in tab + 1..line.length - 6 step 6) wanted[line.substring(i, i + 6)]?.forEach { result[it] = line.substring(0, tab) }
+        }
+        return result
+    }
+
+    /** Añade la MAC a lo encontrado, y los equipos que han contestado al sistema pero no a Netto. */
+    fun withMacs(found: List<Found>, table: List<Arp>, addresses: Collection<String>, makers: Map<String, String>): List<Found> {
+        val macs = table.associateBy { it.ip }
+        val here = found.map { it.ip }.toSet()
+        val silent = table.filter { it.fresh && it.ip !in here && it.ip in addresses }.map { Found(it.ip, "", "", emptySet()) }
+        val all = found + silent
+        // Detrás de un repetidor, varios equipos salen con la misma MAC: entonces no sirve para distinguirlos.
+        val times = all.filter { !it.self }.mapNotNull { macs[it.ip]?.mac }.groupingBy { it }.eachCount()
+        return all.map { f ->
+            val mac = macs[f.ip]?.mac
+            if (f.self || mac == null) f
+            else Found(f.ip, f.name, f.maker.ifEmpty { if (privateMac(mac)) "Dirección privada" else makers[mac].orEmpty() }, if (times[mac] == 1) f.ids + (ARP + mac) else f.ids, f.router, mac = mac)
+        }
+    }
+
     // --- Qué es nuevo ---
 
-    /** Devuelve lo que se enseña y lo que se guarda. before es null la primera vez: entonces todo queda como conocido. */
-    fun compare(before: List<Neighbor>?, found: List<Found>, now: Long): Pair<List<Seen>, List<Neighbor>> {
+    private const val ARP = "arp:"
+    private fun onlyMac(ids: Set<String>) = ids.isNotEmpty() && ids.all { it.startsWith(ARP) }
+
+    /** Devuelve lo que se enseña y lo que se guarda. before es null la primera vez: entonces todo queda como conocido. macs: esta vez se han podido leer. */
+    fun compare(before: List<Neighbor>?, found: List<Found>, now: Long, macs: Boolean = false): Pair<List<Seen>, List<Neighbor>> {
+        // La primera vez que se leen las MAC, lo que antes no se podía identificar no es nuevo: ya estaba, pero sin señas.
+        val firstMacs = macs && before.orEmpty().none { o -> o.ids.any { it.startsWith(ARP) } }
         val left = before.orEmpty().filter { now - it.seen < MONTH }.toMutableList()
         val shown = ArrayList<Seen>(); val keep = ArrayList<Neighbor>()
         for (f in found.sortedWith(compareBy<Found> { !it.self }.thenBy { !it.router }.thenBy { number(it.ip) })) {
@@ -132,11 +176,15 @@ object Lan {
             left -= old.toSet()
             val name = f.name.ifEmpty { old.firstOrNull { it.name.isNotEmpty() }?.name.orEmpty() }
             val maker = f.maker.ifEmpty { old.firstOrNull { it.maker.isNotEmpty() }?.maker.orEmpty() }
-            val known = before == null || f.router || old.any { it.known }
-            shown += Seen(f.ip, name, maker, if (ids.isNotEmpty() && !known) Presence.NEW else Presence.HERE, role, ids.isNotEmpty())
+            val known = before == null || f.router || old.any { it.known } || firstMacs && onlyMac(ids)
+            shown += Seen(f.ip, name, maker, if (ids.isNotEmpty() && !known) Presence.NEW else Presence.HERE, role, ids.isNotEmpty(), f.mac)
             if (ids.isNotEmpty()) keep += Neighbor(f.ip, name, maker, ids + old.flatMap { it.ids }, now, known)
         }
-        for (o in left.sortedByDescending { it.seen }) { shown += Seen(o.ip, o.name, o.maker, Presence.AWAY, "", true); keep += o }
+        for (o in left.sortedByDescending { it.seen }) {
+            // Sin leer las MAC no se puede saber si quien solo se reconoce por ella está o no.
+            if (macs || !onlyMac(o.ids)) shown += Seen(o.ip, o.name, o.maker, Presence.AWAY, "", true, o.ids.firstOrNull { it.startsWith(ARP) }?.removePrefix(ARP).orEmpty())
+            keep += o
+        }
         return shown.sortedBy { if (it.presence == Presence.NEW) 0 else if (it.presence == Presence.HERE) 1 else 2 } to keep
     }
 }
