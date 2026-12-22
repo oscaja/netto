@@ -105,7 +105,7 @@
           <ControlTemplate TargetType="TabItem">
             <StackPanel>
               <TextBlock x:Name="G" Text="{TemplateBinding Tag}" FontSize="12" Foreground="#55626F" Margin="16,6,0,2" IsHitTestVisible="False"/>
-              <Border x:Name="B" Padding="16,3" Margin="12,0,0,1" CornerRadius="5" Background="Transparent" MinWidth="156">
+              <Border x:Name="B" Padding="16,2" Margin="12,0,0,1" CornerRadius="5" Background="Transparent" MinWidth="156">
                 <TextBlock x:Name="T" Text="{TemplateBinding Header}"/>
               </Border>
             </StackPanel>
@@ -128,7 +128,7 @@
           <ControlTemplate TargetType="TabControl">
             <DockPanel>
               <ScrollViewer DockPanel.Dock="Left" VerticalScrollBarVisibility="Auto" Focusable="False">
-                <StackPanel IsItemsHost="True" Margin="0,0,0,12" KeyboardNavigation.TabIndex="1"/>
+                <StackPanel IsItemsHost="True" Margin="0,0,0,4" KeyboardNavigation.TabIndex="1"/>
               </ScrollViewer>
               <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent"/>
             </DockPanel>

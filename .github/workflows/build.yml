@@ -3,6 +3,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch: # para publicar a mano si GitHub no arranca solo
 
 permissions:
   contents: read
@@ -34,6 +35,12 @@ jobs:
           $all = $w.FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition)
           $seen = $all | Where-Object { $_.Current.AutomationId -like 'HomeNet*' } | ForEach-Object { $_.Current.AutomationId + '=' + $_.Current.Name + ' [' + $_.Current.BoundingRectangle + ']' }
           "::notice::Ventana [$($w.Current.BoundingRectangle)] " + ($seen -join ' | ')
+          $card = $all | Where-Object { $_.Current.Name -eq '2. Actualizar' } | Select-Object -First 1
+          $card.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+          Start-Sleep 3
+          $tab = $w.FindAll([Windows.Automation.TreeScope]::Descendants, (New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::AutomationIdProperty, 'ActTab')))[0].Current
+          "::notice::Fin del menu [$($tab.BoundingRectangle)] oculto=$($tab.IsOffscreen)"
+          if ($tab.IsOffscreen -or $tab.BoundingRectangle.Bottom -gt $w.Current.BoundingRectangle.Bottom) { throw 'El menu lateral no cabe entero.' }
           if (-not ($seen -match 'HomeNetStart=Medir velocidad') -or -not ($seen -match 'HomeNetTitle=.')) { throw 'Falta la red en la pantalla de inicio.' }
           if (-not $p.CloseMainWindow() -or -not $p.WaitForExit(15000)) { throw 'Netto no se ha cerrado bien.' }
       - run: (Get-FileHash dist\Netto.exe -Algorithm SHA256).Hash + "  Netto.exe" | Out-File dist\SHA256SUMS.txt -Encoding ascii
@@ -46,7 +53,7 @@ jobs:
 
   release:
     # Publica al llegar a main un número de versión que todavía no está publicado.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     permissions:
