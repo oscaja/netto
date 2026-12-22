@@ -1,6 +1,6 @@
-- Primera versión para Android 8 y posteriores.
-- Analizador wifi: redes cercanas, canales, canal recomendado y evolución de la señal.
-- Test de velocidad, limpieza, archivos grandes, duplicados, aplicaciones, batería y seguridad.
+- Dispositivos conectados: qué equipos hay en tu red y aviso de los nuevos.
+- Estabilidad de la conexión: mide cortes y retrasos y dice si falla tu wifi o tu operador.
+- Cobertura por habitaciones: mide la señal en cada sitio de tu casa y ve dónde llega mal.
 
 ## Instalar
 
@@ -9,7 +9,7 @@
 3. Toca **Instalar**. Si Google Play Protect avisa de que no conoce la aplicación, toca **Más detalles** y **Instalar de todas formas**. Avisa porque Netto no está en Google Play.
 4. Al terminar puedes desactivar **Permitir de esta fuente**.
 
-Si tenías una versión de prueba, desinstálala antes: llevaba otra firma.
+Si ya tienes Netto 0.2.0, se actualiza encima y conserva sus datos. Si tenías una versión de prueba, desinstálala antes: llevaba otra firma.
 
 ## Permisos
 

@@ -46,6 +46,9 @@ object Pages {
         "Equipo" -> InfoPage(a, name, "") { a.device.about() }
         "Red" -> NetworkPage(a)
         "Analizador wifi" -> WifiPage(a)
+        "Dispositivos conectados" -> LanPage(a)
+        "Estabilidad de la conexión" -> StabilityPage(a)
+        "Cobertura por habitaciones" -> CoveragePage(a)
         "Permisos" -> PermissionsPage(a)
         "Historial" -> HistoryPage(a)
         else -> steps.firstOrNull { it.name == name }?.let { StepPage(a, it) }
@@ -69,7 +72,7 @@ class HomePage(a: MainActivity) : Page(a, MainActivity.HOME) {
             a.open(s.sections.singleOrNull() ?: s.name)
         })
         add(ui.card(ui.column(ui.iconRow(ui.icon(R.drawable.ic_network, R.color.fillTeal, R.color.primary), ui.column(netTitle, netDetail, gap = 3)),
-            ui.button("Red y test de velocidad") { a.open("Red") }, ui.button("Analizador wifi") { a.open("Analizador wifi") }, gap = 12)))
+            ui.button("Red y herramientas") { a.open("Red") }, ui.button("Analizador wifi") { a.open("Analizador wifi") }, gap = 12)))
         add(ui.button("Permisos") { a.open("Permisos") })
         add(ui.button("Historial") { a.open("Historial") })
         add(ui.hint("Netto ${version(a)} · Código abierto").apply { gravity = android.view.Gravity.CENTER; setPadding(0, ui.dp(8), 0, 0) })

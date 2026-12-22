@@ -60,7 +60,8 @@ jobs:
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
       - name: Recorrer la aplicación
         run: |
-          emulator -avd netto -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulador.txt 2>&1 &
+          # -WiFiPacketStream: el wifi virtual sin netsim. Con netsim se caía a ratos.
+          emulator -avd netto -feature -WiFiPacketStream -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulador.txt 2>&1 &
           pid=$!
           for _ in $(seq 150); do
             [ "$(adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ] && break
@@ -76,6 +77,12 @@ jobs:
           adb shell settings put global window_animation_scale 0
           adb shell settings put global transition_animation_scale 0
           bash android/prueba-emulador.sh Netto-Android-prueba.apk
+      - name: Qué ha hecho el wifi del emulador
+        if: always()
+        run: |
+          grep -iE 'wifi|netsim|feature|error|warn' emulador.txt | head -40
+          adb shell cmd wifi status | head -8
+          adb logcat -d | grep -E 'wpa_supplicant|WifiClientModeImpl|WifiConnectivityManager|WifiScoreReport|IpClient.wlan0|ConnectivityService.*WIFI|bt_stack|netsim' | cut -c1-300 | tail -150
       - name: Capturas dentro del registro
         if: always()
         run: for f in capturas/*.png; do echo "CAPTURA $f"; base64 -w 0 "$f"; echo; done

@@ -18,6 +18,9 @@ Versión de Netto para Android 8 y posteriores. Es una aplicación propia, no un
 | 4. Batería y equipo | Batería, Equipo | Estado, temperatura, ciclos y componentes |
 | Cuando lo necesites | Red | Averigua si falla el Wi-Fi, internet o el DNS, y mide la velocidad |
 |  | Analizador wifi | Redes cercanas, ocupación de canales, canal recomendado, evolución de la señal y datos de tu conexión |
+|  | Dispositivos conectados | Equipos de tu red con su nombre e IP, y aviso de los nuevos |
+|  | Estabilidad de la conexión | Cortes, latencia y pérdidas del router y de internet, para saber cuál falla |
+|  | Cobertura por habitaciones | La señal en cada sitio de la casa y dónde llega mal |
 |  | Historial | Lo que Netto ha cambiado |
 
 ## Qué no hace
@@ -32,6 +35,13 @@ Versión de Netto para Android 8 y posteriores. Es una aplicación propia, no un
 - Android deja buscar redes cuatro veces cada dos minutos. Netto busca cada medio minuto y dice siempre de cuándo son los datos.
 - El canal recomendado es el que menos pisan las demás redes, contando más las que llegan con más fuerza. Solo aconseja cambiar si el tuyo está al menos un 30 % más cargado. No mide el tráfico de cada red, porque Android no lo comunica.
 - En 5 GHz no recomienda los canales 52 a 144, que comparten uso con radares.
+
+## Dispositivos conectados y estabilidad
+
+- La búsqueda de equipos solo mira tu propia red, y solo cuando la pides. La lista se guarda en el móvil, separada por red.
+- Android no deja ver la dirección física de los otros equipos. Netto los reconoce por el nombre o el identificador que anuncian; los que no anuncian nada salen como «Sin identificar» y nunca se dan por nuevos.
+- Sin el permiso de ubicación, Android no dice el nombre del wifi, y Netto distingue las redes por la dirección del router. Dos casas con la misma compartirían lista.
+- La estabilidad se mide con un ping por segundo al router y a 1.1.1.1 y 9.9.9.9, durante 3 o 15 minutos.
 
 ## Instalar
 

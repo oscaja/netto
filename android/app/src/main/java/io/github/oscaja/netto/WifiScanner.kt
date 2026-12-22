@@ -11,6 +11,7 @@ import android.location.LocationManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.wifi.ScanResult
+import android.net.wifi.SupplicantState
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.SystemClock
@@ -66,7 +67,8 @@ class WifiScanner(private val c: Context) {
     @Suppress("DEPRECATION") // lo que la sustituye solo avisa de cambios y aquí hace falta la señal cada segundo
     fun link(): Link? {
         val i = wifi.connectionInfo ?: return null
-        if (i.networkId == -1 || i.rssi <= -127) return null
+        // Sin permiso de ubicación, Android oculta el nombre y el identificador de la red (networkId = -1), pero no la señal.
+        if (i.supplicantState != SupplicantState.COMPLETED || i.rssi <= -127) return null
         val cm = c.getSystemService(ConnectivityManager::class.java)
         val p = cm.allNetworks.firstOrNull { cm.getNetworkCapabilities(it)?.run { hasTransport(NetworkCapabilities.TRANSPORT_WIFI) && !hasTransport(NetworkCapabilities.TRANSPORT_VPN) } == true }?.let(cm::getLinkProperties)
         val new = Build.VERSION.SDK_INT >= 29

@@ -145,4 +145,69 @@ class NettoTest {
         val h = SignalHistory(1000); h.add("a", 1, -50); h.add("a", 1, -60); h.add("a", 900, -55); h.add("a", 1500, -52)
         assertEquals(listOf(900L to -55, 1500L to -52), h.of("a")); assertTrue(h.of("b").isEmpty())
     }
+
+    @Test fun `solo busca en la red propia`() {
+        val (list, whole) = Lan.addresses("192.168.1.34", 24)
+        assertEquals(254, list.size); assertEquals("192.168.1.1", list.first()); assertEquals("192.168.1.254", list.last()); assertTrue(whole)
+        assertEquals(1022, Lan.addresses("172.16.5.9", 22).first.size)
+        val (near, all) = Lan.addresses("10.4.7.9", 8); assertEquals(254, near.size); assertEquals("10.4.7.1", near.first()); assertFalse(all)
+        assertTrue(Lan.addresses("8.8.8.8", 24).first.isEmpty()); assertFalse(Lan.isPrivate("172.32.0.1")); assertFalse(Lan.isPrivate("192.169.0.1")); assertTrue(Lan.isPrivate("172.31.0.1"))
+    }
+
+    @Test fun `lee los nombres de los equipos`() {
+        val q = Lan.nameQuery("192.168.1.34", 7)
+        assertTrue(String(q, Charsets.ISO_8859_1).contains("\u000234\u00011\u0003168\u0003192\u0007in-addr\u0004arpa"))
+        val name = byteArrayOf(5) + "Salon".toByteArray() + byteArrayOf(5) + "local".toByteArray() + byteArrayOf(0)
+        val answer = q.copyOf().also { it[7] = 1 } + byteArrayOf(0xC0.toByte(), 12, 0, 12, 0, 1, 0, 0, 0, 9, 0, name.size.toByte()) + name
+        assertEquals("Salon.local", Lan.parseName(answer, answer.size)); assertEquals("Salon", Lan.short("Salon.local."))
+        assertNull(Lan.parseName(answer, answer.size - 4)); assertNull(Lan.parseName(ByteArray(3), 3)); assertNull(Lan.parseName(q, q.size))
+        val loop = ByteArray(12).also { it[7] = 1 } + byteArrayOf(0xC0.toByte(), 12, 0, 12); assertNull(Lan.parseName(loop, loop.size))
+        assertEquals("", Lan.short("192-168-1-34.lan")); assertFalse(Lan.lasting("Android_3f9a0c12bd")); assertTrue(Lan.lasting("iPhone-de-Ana")); assertEquals(32 + 18, Lan.netbiosQuery().size)
+        val host = ByteArray(56) + byteArrayOf(1) + "PC-SALON       ".toByteArray() + byteArrayOf(0, 4, 0) + byteArrayOf(2, 0x11, 0x22, 0x33, 0x44, 0x55)
+        assertEquals("PC-SALON" to "02:11:22:33:44:55", Lan.parseNetbios(host, host.size)); assertNull(Lan.parseNetbios(host, 70)); assertTrue(Lan.privateMac("02:11")); assertFalse(Lan.privateMac("00:11"))
+        assertEquals("http://1/x", Lan.header("HTTP/1.1 200 OK\r\nLocation: http://1/x\r\nUSN: uuid:9\r\n", "LOCATION")); assertEquals("Tele & más", Lan.tag("<a><friendlyName>Tele &amp; más</friendlyName></a>", "friendlyName"))
+    }
+
+    @Test fun `avisa solo de los equipos que sabe que son nuevos`() {
+        fun f(ip: String, vararg ids: String, router: Boolean = false) = Found(ip, ids.firstOrNull().orEmpty(), "", ids.toSet(), router)
+        val (first, saved) = Lan.compare(null, listOf(f("10.0.0.1", router = true), f("10.0.0.2", "tele"), f("10.0.0.3")), 1000)
+        assertTrue(first.all { it.presence == Presence.HERE }); assertEquals(2, saved.size); assertFalse(first.single { it.ip == "10.0.0.3" }.identified)
+        // La tele cambia de dirección y otro equipo ocupa la suya.
+        val (next, kept) = Lan.compare(saved, listOf(f("10.0.0.1", "otro router", router = true), f("10.0.0.9", "uuid", "tele"), f("10.0.0.2", "móvil"), f("10.0.0.4")), 2000)
+        assertEquals(listOf("10.0.0.2"), next.filter { it.presence == Presence.NEW }.map { it.ip })
+        val (again, _) = Lan.compare(kept, listOf(f("10.0.0.9", "uuid")), 3000)
+        assertEquals(Presence.HERE, again.single { it.ip == "10.0.0.9" }.presence); assertEquals(2, again.count { it.presence == Presence.AWAY })
+        assertTrue(Lan.compare(kept, emptyList(), 40L * 24 * 3600 * 1000).first.isEmpty())
+        assertEquals(Presence.NEW, Lan.compare(kept, listOf(f("10.0.0.2", "móvil")), 3000).first.first().presence) // sigue siendo nuevo hasta que se marca
+    }
+
+    @Test fun `la lista de equipos se guarda por red`() {
+        val s = LanStore(File(root, "d.json")); assertNull(s.read("a"))
+        s.write("a", listOf(Neighbor("10.0.0.2", "Tele", "LG", setOf("x", "y"), 5, true))); s.write("b", emptyList())
+        val n = s.read("a")!!.single(); assertEquals(setOf("x", "y"), n.ids); assertTrue(n.known); assertEquals("LG", n.maker)
+        s.forget("a"); assertNull(s.read("a")); assertEquals(0, s.read("b")!!.size)
+    }
+
+    private fun judge(vararg parts: Pair<Int, Beat>, mobile: Boolean = false, cable: Boolean = false) = Stability.judge(parts.flatMap { (n, b) -> List(n) { b } }, mobile, cable)
+
+    @Test fun `dice dónde falla la conexión`() {
+        val ok = Beat(5.0, 20.0)
+        assertNull(judge(19 to ok)); assertEquals("Conexión estable", judge(60 to ok)!!.title)
+        assertEquals("Conexión estable", judge(60 to Beat(90.0, 20.0))!!.title) // muchos routers dejan los ping para el final
+        assertEquals("Falla tu operador", judge(50 to ok, 5 to Beat(5.0, null), 5 to ok)!!.title); assertEquals("Tu operador va justo", judge(60 to Beat(5.0, 100.0))!!.title)
+        assertEquals("No se sabe dónde falla", judge(60 to Beat(null, 300.0))!!.title)
+        assertEquals("Sin conexión", judge(60 to Beat(null, null))!!.title); assertEquals("Fallan tus datos móviles", judge(60 to Beat(null, null), mobile = true)!!.title)
+        assertEquals("Falla tu wifi", judge(50 to ok, 5 to Beat(null, null), 5 to ok)!!.title); assertEquals("Tu wifi va justo", judge(60 to Beat(40.0, 100.0))!!.title)
+        assertEquals("Fallan tu wifi y tu operador", judge(40 to ok, 5 to Beat(null, null), 5 to ok, 5 to Beat(5.0, null), 5 to ok)!!.title)
+        assertEquals("Falla tu cable o tu router", judge(50 to ok, 5 to Beat(null, null), 5 to ok, cable = true)!!.title)
+        assertEquals("Fallan tus datos móviles", judge(60 to Beat(null, 300.0), mobile = true)!!.title)
+        val v = judge(50 to ok, 3 to Beat(5.0, null), 7 to ok)!!; assertEquals(1, v.internet.cuts); assertEquals(5.0, v.internet.loss, 0.01); assertEquals(20.0, v.internet.latency!!, 0.0)
+    }
+
+    @Test fun `resume la cobertura`() {
+        val salon = Spot("Salón", -50, "5 GHz", 0); val pasillo = Spot("Pasillo", -70, "5 GHz", 0); val bano = Spot("Baño", -82, "5 GHz", 0)
+        assertEquals("La señal llega bien a todos los sitios medidos.", Coverage.summary(listOf(salon, salon)))
+        assertEquals("Llega mal a: Baño. Allí prueba la red de 2,4 GHz, que llega más lejos. Cambia el router de sitio o pon un repetidor donde aún llegue, por ejemplo en Pasillo.", Coverage.summary(listOf(salon, bano, pasillo)))
+        assertEquals(-60, Coverage.median(listOf(-50, -60, -90)))
+    }
 }

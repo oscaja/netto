@@ -5,17 +5,26 @@ P=io.github.oscaja.netto
 mkdir -p capturas
 seen() { dump | grep -oP '(?:text|content-desc)="\K[^"]+' | head -25 | tr '\n' '|'; }
 fail() { echo "::error::$1 Se ve: $(seen)"; shot fallo; adb shell dumpsys window | grep mCurrentFocus | sed 's/^/::error::/'; adb logcat -d -b crash | head -12 | sed 's/^/::error::/'; exit 1; }
-dump() { adb shell uiautomator dump /sdcard/v.xml > /dev/null 2>&1; adb exec-out cat /sdcard/v.xml; }
+# Si la pantalla cambia cada segundo, uiautomator no la puede leer: se borra la lectura anterior para no darla por buena.
+dump() { adb shell 'rm -f /sdcard/v.xml; uiautomator dump /sdcard/v.xml > /dev/null 2>&1; cat /sdcard/v.xml 2> /dev/null'; }
 sees() { for _ in $(seq 20); do dump | grep -qF "$1" && return 0; sleep 1; done; fail "No aparece «$1»."; }
 tap() { # toca el primer elemento con ese texto exacto, bajando si hace falta
   for _ in $(seq 6); do
     local b; b=$(dump | grep -oP "text=\"\Q$1\E\"[^>]*bounds=\"\K[^\"]+" | head -1)
-    if [ -n "$b" ]; then IFS='[],' read -r _ x1 y1 _ x2 y2 _ <<< "$b"; adb shell input tap $(((x1+x2)/2)) $(((y1+y2)/2)); sleep 2; return 0; fi
+    if [ -n "$b" ]; then IFS='[],' read -r _ x1 y1 _ x2 y2 _ <<< "$b"; at="$(((x1+x2)/2)) $(((y1+y2)/2))"; adb shell input tap $at; sleep 2; return 0; fi
     adb shell input swipe 500 1500 500 700 300; sleep 1
   done
   fail "No se puede tocar «$1» (línea ${BASH_LINENO[0]})."
 }
 shot() { adb exec-out screencap -p > "capturas/$1.png"; }
+wifi() { # el wifi del emulador a veces se cae: lo anota y lo recupera, porque sin wifi no hay nada que probar
+  on() { adb shell cmd wifi status | grep -q 'Wifi is connected to' && adb shell ip -4 addr show wlan0 | grep -q inet; }
+  on && return 0
+  echo "::warning::El emulador se ha quedado sin wifi $1. $(adb shell cmd wifi status | head -4 | tr '\n' '|')"
+  adb shell svc wifi disable; sleep 3; adb shell svc wifi enable
+  for _ in $(seq 45); do on && { sleep 5; return 0; }; sleep 2; done
+  fail "El emulador no recupera el wifi. $(adb shell cmd wifi status | tr '\n' '|')"
+}
 back() { adb shell input keyevent BACK; sleep 1; }
 
 adb install -r "$1" || fail "No se instala."
@@ -46,20 +55,31 @@ tap "Papelera"; tap "Marcar todo"; tap "Recuperar"; sees "1 archivo recuperado."
 back; back
 tap "4. Batería y equipo"; tap "Batería"; sees "Temperatura"; shot bateria; back; tap "Equipo"; sees "Procesador"; back; back
 tap "Permisos"; sees "Ubicación precisa"; sees "Sin conceder"; shot permisos; back; adb shell input swipe 500 700 500 1500 300
-tap "Red y test de velocidad"; sees "Conclusión"; shot red
+tap "Red y herramientas"; sees "Test de velocidad"; sleep 6; shot red
 echo "::notice::Red: $(dump | grep -oP '(?<= text=")[^"]+' | tr '\n' '|')"
 tap "Medir velocidad"; sleep 2
 if dump | grep -qF "¿Medir con datos limitados?"; then tap "Medir"; fi
 sleep 35; shot velocidad
 echo "::notice::Velocidad: $(dump | grep -oP '(?<= text=")[^"]+' | head -12 | tr '\n' '|')"
+wifi "antes de buscar dispositivos"; tap "Dispositivos conectados"; tap "Buscar dispositivos"; for _ in $(seq 60); do dump | grep -q "primera búsqueda" && break; sleep 1; done; sees "Este móvil"; sees "Router"; shot dispositivos
+echo "::notice::Dispositivos: $(seen)"
+tap "Buscar dispositivos"; sleep 3; for _ in $(seq 60); do dump | grep -q "conectados\." && break; sleep 1; done; sees "conectados."
+dump | grep -q 'text="Nuevo"' && fail "Da por nuevo algo que ya estaba."
 back
+wifi "antes de medir la estabilidad"; tap "Estabilidad de la conexión"; tap "Medir estabilidad (3 minutos)"; sleep 40; shot estabilidad-midiendo
+adb shell input tap $at # el mismo botón, que ahora dice «Detener»
+sees "Medición detenida."; sees "Pérdida"; shot estabilidad
+echo "::notice::Estabilidad: $(seen)"
+back
+wifi "antes de medir la cobertura"; tap "Cobertura por habitaciones"; tap "Sitio, por ejemplo Salón"; adb shell input text Cocina; sleep 1; tap "Medir aquí"; sleep 10; sees "Cocina"; sees "De momento, la señal llega bien."; shot cobertura
+back; back
 tap "Analizador wifi"; sees "Netto necesita el permiso de ubicación"; shot wifi-permiso; back
 adb shell pm grant $P android.permission.ACCESS_COARSE_LOCATION; adb shell pm grant $P android.permission.ACCESS_FINE_LOCATION
 adb shell cmd location set-location-enabled false; sleep 4
 if dump | grep -qF 'text="Close"'; then tap "Close"; fi # aviso de Google al apagar la ubicación
 tap "Analizador wifi"; sees "Enciende la ubicación"; back
 adb shell cmd location set-location-enabled true; sleep 1
-tap "Analizador wifi"; sees "Tu conexión"; sees "dBm"; sleep 5; shot wifi
+wifi "antes del analizador"; tap "Analizador wifi"; sees "Tu conexión"; sees "dBm"; sleep 5; shot wifi
 echo "::notice::Wifi: $(dump | grep -oP '(?:text|content-desc)="\K[^"]+' | tr '\n' '|')"
 for _ in 1 2 3 4; do adb shell input swipe 500 1800 500 500 300; done; sleep 1; shot wifi-redes
 echo "::notice::Redes: $(dump | grep -oP '(?<= text=")[^"]+' | tr '\n' '|')"
