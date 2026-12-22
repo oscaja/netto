@@ -1,2 +1,5 @@
-- La pantalla principal muestra el estado de la red y permite hacer ahí el test de velocidad.
-- El menú lateral vuelve a caber entero en la ventana.
+- Nueva sección Analizador wifi: redes cercanas con su señal, canal, ancho, banda, estándar y seguridad.
+- Un gráfico enseña qué canales están ocupados, y Netto te dice si conviene cambiar el de tu router y por qué.
+- También muestra los datos de tu conexión y cómo cambia la señal mientras te mueves por casa.
+- Logo con colores nuevos.
+- Instrucciones paso a paso para abrir Netto y dar permisos, en la página del proyecto.

@@ -43,6 +43,40 @@ jobs:
           if ($tab.IsOffscreen -or $tab.BoundingRectangle.Bottom -gt $w.Current.BoundingRectangle.Bottom) { throw 'El menu lateral no cabe entero.' }
           if (-not ($seen -match 'HomeNetStart=Medir velocidad') -or -not ($seen -match 'HomeNetTitle=.')) { throw 'Falta la red en la pantalla de inicio.' }
           if (-not $p.CloseMainWindow() -or -not $p.WaitForExit(15000)) { throw 'Netto no se ha cerrado bien.' }
+      - name: El analizador wifi se ve con datos de ejemplo y sin wifi
+        shell: powershell
+        run: |
+          Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing, System.Windows.Forms
+          mkdir capturas | Out-Null
+          foreach ($ejemplo in '1', '0') {
+            $env:NETTO_WIFI_EJEMPLO = $ejemplo
+            $p = Start-Process dist\Netto.exe -PassThru
+            Start-Sleep 12
+            $p.Refresh()
+            $w = [Windows.Automation.AutomationElement]::FromHandle($p.MainWindowHandle)
+            $find = { param($id) $w.FindFirst([Windows.Automation.TreeScope]::Descendants, (New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::AutomationIdProperty, $id))) }
+            $name = New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::NameProperty, 'Analizador wifi')
+            $button = New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::Button)
+            $link = New-Object Windows.Automation.AndCondition($name, $button)
+            $w.FindFirst([Windows.Automation.TreeScope]::Descendants, $link).GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+            Start-Sleep 20
+            $p.Refresh()
+            if ($p.HasExited -or $p.MainWindowTitle -ne 'Netto') { throw 'Netto se ha cerrado al abrir el analizador.' }
+            $texts = 'WifStatus', 'WifConnection', 'WifAdvice', 'WifProblemTitle' | ForEach-Object { $e = & $find $_; if ($e) { $_ + '=' + $e.Current.Name + ' [' + $e.Current.BoundingRectangle + ']' } }
+            "::notice::Wifi ejemplo=$ejemplo " + ($texts -join ' | ')
+            $r = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $b = New-Object Drawing.Bitmap $r.Width, $r.Height
+            [Drawing.Graphics]::FromImage($b).CopyFromScreen(0, 0, 0, 0, $b.Size)
+            $b.Save("$pwd\capturas\wifi-$ejemplo.png")
+            if ($ejemplo -eq '1' -and -not ($texts -match 'WifConnection=Mi casa')) { throw 'El analizador no muestra los datos de ejemplo.' }
+            if ($ejemplo -eq '0' -and -not ($texts -match 'WifProblemTitle=.')) { throw 'El analizador no explica por que no hay wifi.' }
+            if (-not $p.CloseMainWindow() -or -not $p.WaitForExit(15000)) { throw 'Netto no se ha cerrado bien.' }
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas
+          path: capturas
       - run: (Get-FileHash dist\Netto.exe -Algorithm SHA256).Hash + "  Netto.exe" | Out-File dist\SHA256SUMS.txt -Encoding ascii
       - uses: actions/upload-artifact@v4
         with:
@@ -68,7 +102,10 @@ jobs:
           version=$(sed -nE 's/.*AssemblyVersion\("([0-9]+\.[0-9]+\.[0-9]+)\.0"\).*/\1/p' src/AssemblyInfo.cs)
           test -n "$version"
           if gh release view "v$version" > /dev/null 2>&1; then echo "La $version ya está publicada."; exit 0; fi
-          gh release create "v$version" Netto.exe SHA256SUMS.txt --target "$GITHUB_SHA" --title "Netto $version" --notes-file NOVEDADES.md
+          # La página de descarga lleva las novedades y el apartado de permisos del README.
+          { cat NOVEDADES.md; echo; awk '/^## /{on=/dar permisos$/} on' README.md; } > notas.md
+          grep -q 'Ejecutar de todas formas' notas.md
+          gh release create "v$version" Netto.exe SHA256SUMS.txt --target "$GITHUB_SHA" --title "Netto $version" --notes-file notas.md
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

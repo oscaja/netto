@@ -4,7 +4,51 @@
 
 Navaja suiza para mantener Windows 10 y 11, de código abierto y portable: un solo `.exe`, sin instalador ni configuración.
 
-**[Descargar la última versión](https://github.com/oscaja/netto/releases/latest)**
+**[Descargar la última versión](https://github.com/oscaja/netto/releases/latest)** · [Cómo abrirlo y dar permisos](#descargar-abrir-y-dar-permisos)
+
+## Descargar, abrir y dar permisos
+
+Netto es gratis y su código es público, pero no lleva firma digital de pago. Por eso Windows avisa la primera vez.
+
+### 1. Descargar `Netto.exe`
+
+1. Descárgalo solo desde la [página oficial](https://github.com/oscaja/netto/releases/latest). Está en **Assets**.
+2. Si Edge dice que no se descarga habitualmente, pasa el ratón por el archivo, pulsa **⋯** y elige **Conservar**. Si vuelve a preguntar, abre **Mostrar más** y elige **Conservar de todas formas**.
+3. Guárdalo donde quieras, por ejemplo en el Escritorio. No se instala.
+
+### 2. Abrirlo por primera vez
+
+1. Haz doble clic. Si sale **Windows protegió su PC**, pulsa **Más información**.
+2. Pulsa **Ejecutar de todas formas**.
+
+Si no aparece ese botón, puede que lo bloquee tu empresa o el [Control inteligente de aplicaciones](https://support.microsoft.com/es-ES/Windows/Security/Threat-Malware-Protection/smart-app-control-frequently-asked-questions) de Windows 11, que no admite excepciones para un solo programa. No te recomendamos apagar esa protección solo por Netto.
+
+### 3. Permiso de administrador, solo cuando haga falta
+
+Netto se abre sin permisos especiales. Windows preguntará si quieres permitir que haga cambios, y dirá **Editor desconocido** si quien lo pide es Netto. Pulsa **Sí** solo si acabas de pedir una de estas cosas:
+
+| Para qué | Dónde |
+| --- | --- |
+| Limpiar los temporales y errores de Windows | Limpieza > **Reiniciar como administrador** |
+| Borrar o restaurar entradas del sistema en el registro | Limpieza > **Reiniciar como administrador**, y luego Registro |
+| Cambiar servicios y programas de inicio de todos los usuarios | Limpieza > **Reiniciar como administrador**, y luego Inicio |
+| Instalar actualizaciones y controladores | Windows y drivers > **Reiniciar como administrador** |
+| Reparar Windows, comprobar discos o crear un punto de restauración | Herramientas. Pregunta al pulsar cada una |
+| Instalar o actualizar programas | Pregunta el instalador de cada programa que lo necesita |
+
+Sin este permiso, todo lo demás funciona igual.
+
+### 4. Ubicación, solo para el analizador wifi
+
+Windows 11 protege la lista de redes cercanas con el permiso de ubicación, porque con ella se puede saber dónde estás. Netto no guarda ni envía tu ubicación.
+
+1. Abre **Analizador wifi**. Si falta el permiso, pulsa **Abrir ajustes de ubicación**. También puedes ir a **Configuración > Privacidad y seguridad > Ubicación**.
+2. Activa **Servicios de ubicación**.
+3. Activa el acceso de las aplicaciones a la ubicación.
+4. Más abajo, activa el acceso de las **aplicaciones de escritorio**. Netto es una de ellas.
+5. Vuelve a Netto. Las redes aparecen solas en unos segundos.
+
+El wifi tiene que estar encendido, aunque uses el cable. Sin este permiso solo deja de funcionar el analizador, y puedes quitarlo cuando termines.
 
 ## Qué hace
 
@@ -27,6 +71,7 @@ Al abrir Netto eliges qué quieres hacer, y dentro de cada sección tienes el me
 |  | Acelerar | Diagnostica qué frena el equipo y permite apagar animaciones, transparencias y otras funciones |
 |  | Herramientas | Repara Windows, comprueba discos, restablece la red, crea puntos de restauración y más |
 | Cuando lo necesites | Red | Averigua si falla el equipo, el router, internet o el DNS, y mide la velocidad. También en la pantalla principal |
+|  | Analizador wifi | Redes cercanas, canales ocupados, canal recomendado y evolución de la señal |
 |  | Instalar | Instala aplicaciones con winget, desde una lista de más de 480 o buscando |
 |  | Cambio de PC | Guarda la lista de aplicaciones y los controladores antes de formatear, y los recupera después |
 |  | Equipo | Componentes, salud de los discos y batería |
@@ -66,6 +111,13 @@ Limpiar el registro libera muy poco espacio y no acelera el equipo, y Microsoft 
 - Nunca instala nada sin preguntar. Antes de sustituir el `.exe` comprueba que coincide con el `SHA256SUMS.txt` publicado. Eso detecta descargas dañadas, pero no sustituye a una firma digital.
 - Si algo falla, sigues con la versión que tenías.
 
+## Analizador wifi
+
+- Solo consulta a Windows y no envía nada. Busca redes cada 10 segundos mientras la sección está abierta.
+- Windows 11 pide el permiso de ubicación para ver las redes. Si falta, Netto lo explica y abre los ajustes.
+- El canal recomendado es el que menos pisan las demás redes, contando su señal y su ancho. Tu red no se cuenta. Solo propone cambiar si el tuyo está al menos un 30 % más ocupado que el mejor.
+- En 5 GHz no recomienda los canales del 52 al 144, porque comparten uso con radares.
+
 ## Compilar
 
 No hay que instalar nada: usa el compilador de C# incluido en Windows.
@@ -92,18 +144,18 @@ El programa queda en `dist\Netto.exe`. El código usa C# 5, la versión que admi
 - `src/Extras.cs`: historial, aplicaciones preinstaladas, tareas y servicios, y red.
 - `src/NetworkSpeed.cs`: test de velocidad.
 - `src/SelfUpdate.cs`: actualización del propio Netto.
-- `src/App.cs`, `src/HomePages.cs`, `src/HealthPages.cs`, `src/TransferPages.cs`, `src/HistoryPage.cs`, `src/SelfUpdatePage.cs`, `src/Pages.cs`, `src/InstallPage.cs`, `src/SystemPages.cs`, `src/ToolPages.cs`, `src/MainWindow.xaml`: interfaz.
+- `src/Wifi.cs`: lectura de redes wifi y canal recomendado.
+- `src/App.cs`, `src/HomePages.cs`, `src/HealthPages.cs`, `src/TransferPages.cs`, `src/HistoryPage.cs`, `src/SelfUpdatePage.cs`, `src/WifiPage.cs`, `src/Pages.cs`, `src/InstallPage.cs`, `src/SystemPages.cs`, `src/ToolPages.cs`, `src/MainWindow.xaml`: interfaz.
 - `tests/Tests.cs`: pruebas, dentro de una carpeta temporal y una clave de registro propias.
 
 ## Publicar una versión
 
-1. Cambia el número en `src/AssemblyInfo.cs` y escribe las novedades en `NOVEDADES.md`: es lo que verá quien actualice.
+1. Cambia el número en `src/AssemblyInfo.cs` y escribe las novedades en `NOVEDADES.md`: es lo que verá quien actualice. La página de descarga añade el apartado de permisos de este archivo.
 2. Pasa los cambios a `main`. GitHub compila, prueba y, si ese número no está publicado, crea la etiqueta y publica el `.exe`.
 
 ## Notas
 
 - Instalar y Actualizar necesitan winget, incluido en Windows 11 y en las versiones recientes de Windows 10. Al confirmar se aceptan las licencias de los programas elegidos.
-- El `.exe` no está firmado, así que SmartScreen puede avisar al abrirlo.
 - Las categorías de Sistema requieren reiniciar como administrador. Si usas otra cuenta para ello, la parte de "Tu usuario" será la de esa cuenta.
 
 ## Licencia

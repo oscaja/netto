@@ -36,7 +36,9 @@ namespace Netto
             var files = assets as System.Collections.IEnumerable;
             if (!number.Success || files == null) return null;
             data.TryGetValue("body", out body);
-            var release = new NettoRelease { Version = new Version(number.Groups[1].Value), Notes = (body as string ?? "").Replace("\r\n", "\n").Trim() };
+            // Desde el primer apartado son instrucciones de la página de descarga: quien actualiza ya las ha seguido.
+            string notes = Regex.Split((body as string ?? "").Replace("\r\n", "\n"), @"^## ", RegexOptions.Multiline)[0].Trim();
+            var release = new NettoRelease { Version = new Version(number.Groups[1].Value), Notes = notes };
             foreach (var file in files.OfType<Dictionary<string, object>>())
             {
                 object name, url;
