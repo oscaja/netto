@@ -46,13 +46,22 @@ tap "Papelera"; tap "Marcar todo"; tap "Recuperar"; sees "1 archivo recuperado."
 back; back
 tap "4. Batería y equipo"; tap "Batería"; sees "Temperatura"; shot bateria; back; tap "Equipo"; sees "Procesador"; back; back
 tap "Permisos"; sees "Ubicación precisa"; sees "Sin conceder"; shot permisos; back; adb shell input swipe 500 700 500 1500 300
-tap "Red y test de velocidad"; sees "Conclusión"; shot red
+tap "Red y herramientas"; sees "Test de velocidad"; sleep 6; shot red
 echo "::notice::Red: $(dump | grep -oP '(?<= text=")[^"]+' | tr '\n' '|')"
 tap "Medir velocidad"; sleep 2
 if dump | grep -qF "¿Medir con datos limitados?"; then tap "Medir"; fi
 sleep 35; shot velocidad
 echo "::notice::Velocidad: $(dump | grep -oP '(?<= text=")[^"]+' | head -12 | tr '\n' '|')"
+tap "Dispositivos conectados"; tap "Buscar dispositivos"; for _ in $(seq 60); do dump | grep -q "primera búsqueda" && break; sleep 1; done; sees "Este móvil"; sees "Router"; shot dispositivos
+echo "::notice::Dispositivos: $(seen)"
+tap "Buscar dispositivos"; sleep 3; for _ in $(seq 60); do dump | grep -q "conectados\." && break; sleep 1; done
+dump | grep -q 'text="Nuevo"' && fail "Da por nuevo algo que ya estaba."
 back
+tap "Estabilidad de la conexión"; tap "Medir estabilidad (3 minutos)"; sleep 35; tap "Detener"; sees "Medición detenida."; shot estabilidad
+echo "::notice::Estabilidad: $(seen)"
+back
+tap "Cobertura por habitaciones"; tap "Sitio, por ejemplo Salón"; adb shell input text Cocina; sleep 1; tap "Medir aquí"; sleep 10; sees "Cocina"; sees "De momento, la señal llega bien."; shot cobertura
+back; back
 tap "Analizador wifi"; sees "Netto necesita el permiso de ubicación"; shot wifi-permiso; back
 adb shell pm grant $P android.permission.ACCESS_COARSE_LOCATION; adb shell pm grant $P android.permission.ACCESS_FINE_LOCATION
 adb shell cmd location set-location-enabled false; sleep 4
