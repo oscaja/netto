@@ -62,10 +62,7 @@ namespace Netto
                 FromRegistry("Transparencias", "Efecto translúcido en la barra de tareas y los menús. Se nota en equipos modestos.",
                     @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "EnableTransparency"),
                 FromRegistry("Capturas de Xbox Game Bar", "Grabación de partidas. Apágala si no grabas tus juegos.",
-                    @"Software\Microsoft\Windows\CurrentVersion\GameDVR", "AppCaptureEnabled"),
-                FromRegistry("Sugerencias y aplicaciones promocionadas", "Consejos en Inicio y aplicaciones que Windows instala por su cuenta.",
-                    @"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager",
-                    "SilentInstalledAppsEnabled", "SystemPaneSuggestionsEnabled", "SubscribedContent-338388Enabled", "SubscribedContent-338389Enabled")
+                    @"Software\Microsoft\Windows\CurrentVersion\GameDVR", "AppCaptureEnabled")
             };
         }
     }

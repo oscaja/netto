@@ -120,6 +120,7 @@ static class Tests
             TestInstall();
             TestSelfUpdate(sandbox);
             TestWifi();
+            TestWindowsExtras(sandbox);
             TestDevices(sandbox);
             TestStability();
             TestRegistry(sandbox);
@@ -291,6 +292,54 @@ static class Tests
         var reading = Wifi.Read(false, CancellationToken.None);
         Console.WriteLine("        wifi en este equipo: " + reading.Problem + ", " + reading.Networks.Count + " redes");
         Check(reading.Problem != WifiProblem.Error && (reading.Problem != WifiProblem.None || reading.Adapter.Length > 0), "wifi: lee este equipo o explica por qué no");
+    }
+
+    static void TestWindowsExtras(string sandbox)
+    {
+        var all = WindowsExtra.All();
+        Check(all.Select(e => e.Id).Distinct().Count() == all.Count && all.All(e => System.Text.RegularExpressions.Regex.IsMatch(e.Id, "^[a-z-]+$") && e.Values.Length > 0 && e.Detail.EndsWith("."))
+            && all.SelectMany(e => e.Values).Select(v => v.Machine + v.Path + v.Name).Distinct().Count() == all.Sum(e => e.Values.Length), "extras: sin repetidos");
+        Check(all.All(e => e.Values.All(v => v.NeedsAdmin == (v.On == null) && v.On != v.Off)), "extras: las directivas piden administrador y se quitan al activar");
+        Check(all.SelectMany(e => e.Values).All(v => !System.Text.RegularExpressions.Regex.IsMatch(v.Path + v.Name, "Defender|WindowsUpdate|WindowsStore|SmartScreen|Firewall", System.Text.RegularExpressions.RegexOptions.IgnoreCase)), "extras: no toca la seguridad de Windows");
+        Func<string, WindowsExtra> get = id => all.First(e => e.Id == id);
+        Check(get("widgets").Applies(26200, true) && !get("widgets").Applies(19045, true) && get("noticias").Applies(19045, false) && !get("noticias").Applies(19045, true) && !get("noticias").Applies(22000, false)
+            && !get("recall").Applies(26100, true) && !get("recall").Applies(22631, false), "extras: solo ofrece lo que sirve en cada Windows");
+        bool on;
+        string user;
+        const string sid = "S-1-5-21-1-2-3-1001";
+        var parsed = WindowsExtra.Parse(WindowsExtra.Arguments(new[] { get("edge"), get("bing") }, true, sid).Split(' '), out on, out user);
+        Check(parsed.Count == 2 && parsed[1].Id == "bing" && on && user == sid, "extras: pasa los cambios a la copia con permiso");
+        int bad = 0;
+        foreach (string line in new[] { "--extras", "--extras " + sid + " 0", "--extras " + sid + " 2 bing", "--extras " + sid + " 0 bing otro", "--extras S-1-5-21\\Software 0 bing", "--extras .DEFAULT 0 bing", "x " + sid + " 0 bing" })
+            if (WindowsExtra.Parse(line.Split(' '), out on, out user) == null) bad++;
+        Check(bad == 7 && WindowsExtra.RunElevated(new[] { "--extras" }) == 2, "extras: rechaza argumentos que no son suyos");
+
+        string path = @"Software\NettoTest-" + Guid.NewGuid().ToString("N");
+        try
+        {
+            var extra = new WindowsExtra { Values = new[] { new ExtraValue { Path = path, Name = "a", Off = 0, On = 1 }, new ExtraValue { Path = path, Name = "b", Off = 1 } } };
+            bool before = extra.Read();
+            extra.Write(false, null);
+            bool off = extra.Read();
+            extra.Write(true, null);
+            using (var k = Registry.CurrentUser.OpenSubKey(path)) Check(before && !off && extra.Read() && (int)k.GetValue("a") == 1 && k.GetValue("b") == null, "extras: apaga y deja lo que trae Windows");
+        }
+        finally { Registry.CurrentUser.DeleteSubKeyTree(path, false); }
+        Check(WindowsExtra.List().Count >= 0, "extras: lee la versión de Windows");
+
+        string real = StoreApps.RemovedPath;
+        StoreApps.RemovedPath = Path.Combine(sandbox, "extras", "quitadas.txt");
+        try
+        {
+            bool none = StoreApps.Removed().Count == 0;
+            StoreApps.NoteRemoved("king.com.CandyCrushSaga_kgqvnymyfvs32");
+            StoreApps.NoteRemoved("king.com.CandyCrushSaga_kgqvnymyfvs32");
+            Check(none && File.ReadAllLines(StoreApps.RemovedPath).Length == 1, "extras: recuerda las aplicaciones quitadas");
+            var apps = StoreApps.Installed();
+            Console.WriteLine("        aplicaciones que se pueden quitar aquí: " + string.Join(", ", apps.Select(a => a.Name)));
+            Check(apps.All(a => a.Detail.Length > 0), "extras: explica cada aplicación");
+        }
+        finally { StoreApps.RemovedPath = real; }
     }
 
     static void TestDevices(string sandbox)

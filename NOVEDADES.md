@@ -1,2 +1,3 @@
-- Nueva sección Dispositivos: qué equipos hay en tu red, con su nombre, IP y fabricante, y aviso si aparece uno nuevo.
-- Nueva medida de estabilidad en Red: busca cortes y retrasos durante 3 o 15 minutos y dice si falla tu red o tu operador.
+- Nueva sección Publicidad y extras: apaga con un clic los anuncios y sugerencias de Windows y de Edge, y vuelve atrás cuando quieras.
+- También permite apagar widgets, resultados de internet al buscar, datos de diagnóstico opcionales y otras funciones, una a una.
+- Quita varias aplicaciones preinstaladas a la vez, con una explicación de cada una, y te deja volver a instalarlas.

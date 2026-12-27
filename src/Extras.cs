@@ -69,6 +69,15 @@ namespace Netto
 
     // ---------- Aplicaciones preinstaladas ----------
 
+    public class StoreApp
+    {
+        public string Family;
+        public string Name { get; set; }
+        public string Detail { get; set; }
+        public bool Dispensable;
+        public string StoreAddress { get { return "ms-windows-store://pdp/?PFN=" + Family; } }
+    }
+
     /// <summary>
     /// Solo se ofrecen las de esta lista: en Microsoft Store también hay piezas de Windows, códecs y controladores.
     /// Quitarlas afecta al usuario actual y se pueden volver a instalar desde la tienda.
@@ -81,52 +90,66 @@ namespace Netto
         const string ByMicrosoft = "_8wekyb3d8bbwe";
         static readonly Regex ValidFullName = new Regex(@"^[A-Za-z0-9.\-]+_[0-9.]+_[a-z0-9]+_[A-Za-z0-9.\-]*_[a-z0-9]{13}\z");
 
-        // Familia del paquete y nombre conocido.
+        // Familia del paquete, nombre conocido, qué es y "sí" si casi nadie la echa de menos: promociones y aplicaciones retiradas.
         static readonly string[,] Known =
         {
-            { "Clipchamp.Clipchamp_yxz26nhyzhsrt", "Clipchamp" },
-            { "Microsoft.BingNews" + ByMicrosoft, "Noticias" },
-            { "Microsoft.BingWeather" + ByMicrosoft, "El Tiempo" },
-            { "Microsoft.BingSearch" + ByMicrosoft, "Búsqueda de Bing" },
-            { "Microsoft.Copilot" + ByMicrosoft, "Copilot" },
-            { "Microsoft.GamingApp" + ByMicrosoft, "Xbox" },
-            { "Microsoft.XboxApp" + ByMicrosoft, "Compañero de la consola Xbox" },
-            { "Microsoft.XboxGamingOverlay" + ByMicrosoft, "Xbox Game Bar" },
-            { "Microsoft.GetHelp" + ByMicrosoft, "Obtener ayuda" },
-            { "Microsoft.Getstarted" + ByMicrosoft, "Sugerencias de Windows" },
-            { "Microsoft.Microsoft3DViewer" + ByMicrosoft, "Visor 3D" },
-            { "Microsoft.MSPaint" + ByMicrosoft, "Paint 3D" },
-            { "Microsoft.MicrosoftJournal" + ByMicrosoft, "Microsoft Journal" },
-            { "Microsoft.MicrosoftOfficeHub" + ByMicrosoft, "Microsoft 365 Copilot" },
-            { "Microsoft.MicrosoftSolitaireCollection" + ByMicrosoft, "Solitario" },
-            { "Microsoft.MicrosoftStickyNotes" + ByMicrosoft, "Notas rápidas" },
-            { "Microsoft.MixedReality.Portal" + ByMicrosoft, "Portal de realidad mixta" },
-            { "Microsoft.MixedRealityLink" + ByMicrosoft, "Mixed Reality Link" },
-            { "Microsoft.Office.OneNote" + ByMicrosoft, "OneNote para Windows 10" },
-            { "Microsoft.OutlookForWindows" + ByMicrosoft, "Outlook (nuevo)" },
-            { "Microsoft.People" + ByMicrosoft, "Contactos" },
-            { "Microsoft.PowerAutomateDesktop" + ByMicrosoft, "Power Automate" },
-            { "Microsoft.SkypeApp_kzf8qxf38zg5c", "Skype" },
-            { "Microsoft.Todos" + ByMicrosoft, "Microsoft To Do" },
-            { "Microsoft.Whiteboard" + ByMicrosoft, "Microsoft Whiteboard" },
-            { "Microsoft.WindowsFeedbackHub" + ByMicrosoft, "Centro de opiniones" },
-            { "Microsoft.WindowsMaps" + ByMicrosoft, "Mapas" },
-            { "microsoft.windowscommunicationsapps" + ByMicrosoft, "Correo y Calendario" },
-            { "Microsoft.YourPhone" + ByMicrosoft, "Enlace Móvil" },
-            { "Microsoft.ZuneMusic" + ByMicrosoft, "Reproductor multimedia" },
-            { "Microsoft.ZuneVideo" + ByMicrosoft, "Películas y TV" },
-            { "MicrosoftCorporationII.MicrosoftFamily" + ByMicrosoft, "Microsoft Family" },
-            { "MicrosoftCorporationII.QuickAssist" + ByMicrosoft, "Asistencia rápida" },
-            { "7EE7776C.LinkedInforWindows_w1wdnht996qgy", "LinkedIn" },
-            { "SpotifyAB.SpotifyMusic_zpdnekdrzrea0", "Spotify" },
-            { "Disney.37853FC22B2CE_6rarf9sa4v8jt", "Disney+" },
-            { "AmazonVideo.PrimeVideo_pwbj9vvecjh7j", "Prime Video" },
-            { "4DF9E0F8.Netflix_mcm4njqhnhss8", "Netflix" },
-            { "BytedancePte.Ltd.TikTok_6yccndn6064se", "TikTok" },
-            { "FACEBOOK.FACEBOOK_8xx8rvfyw5nnt", "Facebook" },
-            { "Facebook.InstagramBeta_8xx8rvfyw5nnt", "Instagram" },
-            { "king.com.CandyCrushSaga_kgqvnymyfvs32", "Candy Crush Saga" },
-            { "king.com.CandyCrushSodaSaga_kgqvnymyfvs32", "Candy Crush Soda Saga" }
+            { "Clipchamp.Clipchamp_yxz26nhyzhsrt", "Clipchamp", "Editor de vídeo.", "" },
+            { "Microsoft.BingNews" + ByMicrosoft, "Noticias", "Titulares de MSN, con anuncios.", "sí" },
+            { "Microsoft.BingWeather" + ByMicrosoft, "El Tiempo", "Previsión del tiempo, con anuncios.", "" },
+            { "Microsoft.BingSearch" + ByMicrosoft, "Búsqueda de Bing", "Añade los resultados de Bing a la búsqueda de Windows.", "sí" },
+            { "Microsoft.Copilot" + ByMicrosoft, "Copilot", "Asistente de inteligencia artificial.", "" },
+            { "Microsoft.GamingApp" + ByMicrosoft, "Xbox", "Tienda de juegos y Game Pass. Déjala si juegas con Game Pass.", "" },
+            { "Microsoft.XboxApp" + ByMicrosoft, "Compañero de la consola Xbox", "Sustituida por la aplicación Xbox.", "sí" },
+            { "Microsoft.XboxGamingOverlay" + ByMicrosoft, "Xbox Game Bar", "Grabación y panel en los juegos. Sin ella, algunos juegos pueden mostrar un aviso al abrirse.", "" },
+            { "Microsoft.GetHelp" + ByMicrosoft, "Obtener ayuda", "Asistencia de Microsoft. La usan algunos solucionadores de problemas de Windows 11.", "" },
+            { "Microsoft.Getstarted" + ByMicrosoft, "Sugerencias de Windows", "Trucos y novedades.", "sí" },
+            { "Microsoft.Microsoft3DViewer" + ByMicrosoft, "Visor 3D", "Microsoft ya no la ofrece en la tienda: no podrás volver a instalarla.", "" },
+            { "Microsoft.MSPaint" + ByMicrosoft, "Paint 3D", "Microsoft ya no la ofrece en la tienda: no podrás volver a instalarla.", "" },
+            { "Microsoft.MicrosoftJournal" + ByMicrosoft, "Microsoft Journal", "Notas a mano. Se borran las que solo estén en este equipo.", "" },
+            { "Microsoft.MicrosoftOfficeHub" + ByMicrosoft, "Microsoft 365 Copilot", "Acceso a Office y Copilot. No quita Word ni Excel.", "sí" },
+            { "Microsoft.MicrosoftSolitaireCollection" + ByMicrosoft, "Solitario", "Juegos de cartas, con anuncios.", "sí" },
+            { "Microsoft.MicrosoftStickyNotes" + ByMicrosoft, "Notas rápidas", "Se borran las notas que no estén sincronizadas con tu cuenta.", "" },
+            { "Microsoft.MixedReality.Portal" + ByMicrosoft, "Portal de realidad mixta", "Para visores que Windows ya no admite.", "sí" },
+            { "Microsoft.MixedRealityLink" + ByMicrosoft, "Mixed Reality Link", "Solo sirve con un visor de realidad mixta.", "sí" },
+            { "Microsoft.Office.OneNote" + ByMicrosoft, "OneNote para Windows 10", "Versión antigua, ya sin soporte. Comprueba antes que tus notas están sincronizadas.", "" },
+            { "Microsoft.OutlookForWindows" + ByMicrosoft, "Outlook (nuevo)", "Correo y calendario. Con cuentas gratuitas muestra anuncios.", "" },
+            { "Microsoft.People" + ByMicrosoft, "Contactos", "Agenda antigua, ya sin uso.", "sí" },
+            { "Microsoft.PowerAutomateDesktop" + ByMicrosoft, "Power Automate", "Automatiza tareas repetitivas.", "" },
+            { "Microsoft.SkypeApp_kzf8qxf38zg5c", "Skype", "El servicio cerró en 2025.", "sí" },
+            { "Microsoft.Todos" + ByMicrosoft, "Microsoft To Do", "Lista de tareas.", "" },
+            { "Microsoft.Whiteboard" + ByMicrosoft, "Microsoft Whiteboard", "Pizarra compartida.", "" },
+            { "Microsoft.WindowsFeedbackHub" + ByMicrosoft, "Centro de opiniones", "Para enviar sugerencias a Microsoft.", "sí" },
+            { "Microsoft.WindowsMaps" + ByMicrosoft, "Mapas", "Microsoft la ha retirado.", "sí" },
+            { "microsoft.windowscommunicationsapps" + ByMicrosoft, "Correo y Calendario", "Sustituida por Outlook. Ya no envía ni recibe correo.", "" },
+            { "Microsoft.YourPhone" + ByMicrosoft, "Enlace Móvil", "Conecta tu teléfono con el PC.", "" },
+            { "Microsoft.ZuneMusic" + ByMicrosoft, "Reproductor multimedia", "Música y vídeo. Comprueba que tienes otro reproductor.", "" },
+            { "Microsoft.ZuneVideo" + ByMicrosoft, "Películas y TV", "Vídeos y películas compradas a Microsoft.", "" },
+            { "MicrosoftCorporationII.MicrosoftFamily" + ByMicrosoft, "Microsoft Family", "Control parental. No la quites si lo usas.", "" },
+            { "MicrosoftCorporationII.QuickAssist" + ByMicrosoft, "Asistencia rápida", "Para que alguien te ayude a distancia.", "" },
+            { "7EE7776C.LinkedInforWindows_w1wdnht996qgy", "LinkedIn", "Red social profesional.", "" },
+            { "SpotifyAB.SpotifyMusic_zpdnekdrzrea0", "Spotify", "Música.", "" },
+            { "Disney.37853FC22B2CE_6rarf9sa4v8jt", "Disney+", "Series y películas.", "" },
+            { "AmazonVideo.PrimeVideo_pwbj9vvecjh7j", "Prime Video", "Series y películas.", "" },
+            { "4DF9E0F8.Netflix_mcm4njqhnhss8", "Netflix", "Series y películas.", "" },
+            { "BytedancePte.Ltd.TikTok_6yccndn6064se", "TikTok", "Red social.", "" },
+            { "FACEBOOK.FACEBOOK_8xx8rvfyw5nnt", "Facebook", "Red social.", "" },
+            { "Facebook.InstagramBeta_8xx8rvfyw5nnt", "Instagram", "Red social.", "" },
+            { "king.com.CandyCrushSaga_kgqvnymyfvs32", "Candy Crush Saga", "Juego promocionado.", "sí" },
+            { "king.com.CandyCrushSodaSaga_kgqvnymyfvs32", "Candy Crush Soda Saga", "Juego promocionado.", "sí" },
+            { "MSTeams" + ByMicrosoft, "Microsoft Teams", "Reuniones y chat. No la quites si la usas para el trabajo.", "" },
+            { "MicrosoftTeams" + ByMicrosoft, "Microsoft Teams (personal)", "Versión antigua para uso personal.", "sí" },
+            { "Microsoft.549981C3F5F10" + ByMicrosoft, "Cortana", "Microsoft la ha retirado.", "sí" },
+            { "Microsoft.Windows.DevHome" + ByMicrosoft, "Dev Home", "Panel para programadores, retirado por Microsoft.", "sí" },
+            { "Microsoft.StartExperiencesApp" + ByMicrosoft, "Contenido de Widgets", "Noticias y anuncios del panel de widgets.", "sí" },
+            { "Microsoft.M365Companions" + ByMicrosoft, "Complementos de Microsoft 365", "Accesos a contactos, archivos y calendario en la barra de tareas.", "" },
+            { "Microsoft.BingFinance" + ByMicrosoft, "Finanzas", "Bolsa y noticias, con anuncios.", "sí" },
+            { "Microsoft.BingSports" + ByMicrosoft, "Deportes", "Resultados y noticias, con anuncios.", "sí" },
+            { "Microsoft.Print3D" + ByMicrosoft, "Print 3D", "Impresión en 3D, retirada por Microsoft.", "sí" },
+            { "Microsoft.OneConnect" + ByMicrosoft, "Planes móviles", "Para contratar datos móviles en portátiles con SIM.", "sí" },
+            { "Microsoft.Messaging" + ByMicrosoft, "Mensajes", "Aplicación antigua, ya sin uso.", "sí" },
+            { "5319275A.WhatsAppDesktop_cv1g1gvanyjgm", "WhatsApp", "Mensajería.", "" },
+            { "5A894077.McAfeeSecurity_wafk5atnkzcwy", "McAfee", "Publicidad del antivirus. Si lo usas, quítalo antes desde Programas.", "" },
+            { "king.com.BubbleWitch3Saga_kgqvnymyfvs32", "Bubble Witch 3 Saga", "Juego promocionado.", "sí" }
         };
 
         /// <summary>Nombres completos de una familia instalada para el usuario actual.</summary>
@@ -144,6 +167,46 @@ namespace Netto
             finally { handle.Free(); }
             found.AddRange(new string(buffer).Split(new[] { '\0' }, StringSplitOptions.RemoveEmptyEntries).Where(IsValid));
             return found;
+        }
+
+        static IEnumerable<StoreApp> All()
+        {
+            for (int i = 0; i < Known.GetLength(0); i++)
+                yield return new StoreApp { Family = Known[i, 0], Name = Known[i, 1], Detail = Known[i, 2], Dispensable = Known[i, 3] == "sí" };
+        }
+
+        /// <summary>Las de la lista que tiene el usuario actual.</summary>
+        public static List<StoreApp> Installed()
+        {
+            try { return All().Where(a => Packages(a.Family).Count > 0).OrderBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase).ToList(); }
+            catch (EntryPointNotFoundException) { return new List<StoreApp>(); }
+        }
+
+        public static string RemovedPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Netto\quitadas.txt");
+
+        /// <summary>Las que ha quitado Netto y siguen sin estar.</summary>
+        public static List<StoreApp> Removed()
+        {
+            try
+            {
+                if (!File.Exists(RemovedPath)) return new List<StoreApp>();
+                var families = File.ReadAllLines(RemovedPath);
+                return All().Where(a => families.Contains(a.Family) && Packages(a.Family).Count == 0).ToList();
+            }
+            catch (IOException) { return new List<StoreApp>(); }
+            catch (UnauthorizedAccessException) { return new List<StoreApp>(); }
+        }
+
+        /// <summary>Anota la que se ha quitado, para poder ofrecerla de nuevo. Si no se puede, se pierde solo la nota.</summary>
+        public static void NoteRemoved(string family)
+        {
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(RemovedPath));
+                if (!File.Exists(RemovedPath) || !File.ReadAllLines(RemovedPath).Contains(family)) File.AppendAllText(RemovedPath, family + "\r\n");
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
         }
 
         public static bool IsValid(string fullName) { return fullName != null && ValidFullName.IsMatch(fullName); }
@@ -173,7 +236,9 @@ namespace Netto
         {
             string powershell = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"), output;
             foreach (string package in Packages(family)) Command.Run(powershell, RemoveArguments(package), null, CancellationToken.None, out output);
-            return Packages(family).Count == 0;
+            bool gone = Packages(family).Count == 0;
+            if (gone) NoteRemoved(family);
+            return gone;
         }
     }
 

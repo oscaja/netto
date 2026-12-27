@@ -105,6 +105,7 @@ namespace Netto
             new StabilityPage(Window);
             new DevicePage(Window);
             new WifiPage(Window);
+            new ExtrasPage(Window);
             new HistoryPage(Window);
             new SpeedPage(Window);
             new ToolsPage(Window);
@@ -298,8 +299,9 @@ namespace Netto
     static class Program
     {
         [STAThread]
-        static void Main()
+        static int Main(string[] args)
         {
+            if (args.Length > 0 && args[0] == WindowsExtra.Switch) return WindowsExtra.RunElevated(args);
             var app = new Application();
             app.DispatcherUnhandledException += (s, e) =>
             {
@@ -307,7 +309,7 @@ namespace Netto
                 e.Handled = true;
                 app.Shutdown(1);
             };
-            app.Run(new MainController().Window);
+            return app.Run(new MainController().Window);
         }
     }
 }

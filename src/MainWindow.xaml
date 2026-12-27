@@ -105,7 +105,7 @@
           <ControlTemplate TargetType="TabItem">
             <StackPanel>
               <TextBlock x:Name="G" Text="{TemplateBinding Tag}" FontSize="12" Foreground="#55626F" Margin="16,3,0,1" IsHitTestVisible="False"/>
-              <Border x:Name="B" Padding="16,2" Margin="12,0,0,1" CornerRadius="5" Background="Transparent" MinWidth="156">
+              <Border x:Name="B" Padding="16,2" Margin="12,0,0,0" CornerRadius="5" Background="Transparent" MinWidth="156">
                 <TextBlock x:Name="T" Text="{TemplateBinding Header}"/>
               </Border>
             </StackPanel>
@@ -268,7 +268,7 @@
                 <StackPanel>
                   <TextBlock Text="3. Limpiar" FontSize="18" FontWeight="SemiBold"/>
                   <TextBlock Text="Libera espacio y quita lo que no usas." TextWrapping="Wrap" Margin="0,3,0,0"/>
-                  <TextBlock Text="Programas · Limpieza · Mapa del disco · Archivos grandes · Duplicados · Registro" TextWrapping="Wrap" FontSize="12" Foreground="#55626F" Margin="0,8,0,0"/>
+                  <TextBlock Text="Programas · Publicidad y extras · Limpieza · Mapa del disco · Archivos grandes · Duplicados · Registro" TextWrapping="Wrap" FontSize="12" Foreground="#55626F" Margin="0,8,0,0"/>
                 </StackPanel>
               </DockPanel>
             </Button>
@@ -493,6 +493,67 @@
               <GridViewColumn Header="Tamaño" Width="90" DisplayMemberBinding="{Binding SizeText}"/>
             </GridView></ListView.View>
           </ListView>
+        </DockPanel>
+      </TabItem>
+      <TabItem x:Name="ExtTab" Header="Publicidad y extras">
+        <DockPanel Margin="24,0,24,20">
+          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="Apaga la publicidad de Windows y quita lo que no uses. Puedes volver a activarlo todo. Defender, Windows Update y Microsoft Store no se tocan."/>
+          <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <Button x:Name="ExtAds" DockPanel.Dock="Right" Content="Apagar la publicidad" Style="{StaticResource Primary}" IsEnabled="False"/>
+            <Button x:Name="ExtUndo" DockPanel.Dock="Right" Content="Deshacer" Style="{StaticResource Plain}" Margin="0,0,10,0" Visibility="Collapsed"/>
+            <TextBlock x:Name="ExtStatus" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0" AutomationProperties.LiveSetting="Polite"/>
+          </DockPanel>
+          <ScrollViewer x:Name="ExtScroll" VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel x:Name="ExtBody" Margin="0,0,8,0">
+              <TextBlock Text="Desmarca lo que no quieras." Foreground="#55626F"/>
+              <ItemsControl x:Name="ExtList" Focusable="False" ItemTemplate="{StaticResource TweakRow}">
+                <ItemsControl.GroupStyle><GroupStyle>
+                  <GroupStyle.ContainerStyle><Style TargetType="GroupItem"><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="GroupItem">
+                    <StackPanel>
+                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="0,12,0,6"/>
+                      <Border Background="White" BorderBrush="#D5DBE1" BorderThickness="1" CornerRadius="6"><ItemsPresenter/></Border>
+                    </StackPanel>
+                  </ControlTemplate></Setter.Value></Setter></Style></GroupStyle.ContainerStyle>
+                </GroupStyle></ItemsControl.GroupStyle>
+              </ItemsControl>
+              <DockPanel Margin="0,20,0,6">
+                <Button x:Name="ExtRemove" DockPanel.Dock="Right" Content="Quitar las marcadas" Style="{StaticResource Plain}" IsEnabled="False"/>
+                <Button x:Name="ExtMark" DockPanel.Dock="Right" Content="Marcar las prescindibles" Style="{StaticResource Link}" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                <TextBlock Text="Aplicaciones que puedes quitar" FontWeight="SemiBold" VerticalAlignment="Center"/>
+              </DockPanel>
+              <Border Background="White" BorderBrush="#D5DBE1" BorderThickness="1" CornerRadius="6">
+                <StackPanel>
+                  <TextBlock x:Name="ExtNone" Text="No queda ninguna de las aplicaciones que Netto sabe quitar sin riesgo." Margin="16,10" Visibility="Collapsed"/>
+                  <ItemsControl x:Name="ExtApps" Focusable="False">
+                    <ItemsControl.ItemTemplate><DataTemplate>
+                      <Border BorderBrush="#E3E7EB" BorderThickness="0,0,0,1" Padding="16,8">
+                        <CheckBox IsChecked="{Binding Selected}" VerticalContentAlignment="Center" AutomationProperties.Name="{Binding Name}">
+                          <StackPanel Margin="8,0,0,0">
+                            <TextBlock Text="{Binding Name}"/>
+                            <TextBlock Text="{Binding Detail}" FontSize="12" Foreground="#55626F" TextWrapping="Wrap"/>
+                          </StackPanel>
+                        </CheckBox>
+                      </Border>
+                    </DataTemplate></ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Border>
+              <TextBlock Text="OneDrive, Office y los programas del fabricante se desinstalan en Programas." FontSize="12" Foreground="#55626F" TextWrapping="Wrap" Margin="0,6,0,0"/>
+              <StackPanel x:Name="ExtRemovedPanel" Visibility="Collapsed">
+                <TextBlock Text="Quitadas con Netto" FontWeight="SemiBold" Margin="0,20,0,6"/>
+                <Border Background="White" BorderBrush="#D5DBE1" BorderThickness="1" CornerRadius="6">
+                  <ItemsControl x:Name="ExtRemoved" Focusable="False">
+                    <ItemsControl.ItemTemplate><DataTemplate>
+                      <DockPanel Margin="16,8">
+                        <Button DockPanel.Dock="Right" Content="Volver a instalar" Tag="{Binding}" Style="{StaticResource Link}" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
+                      </DockPanel>
+                    </DataTemplate></ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </Border>
+              </StackPanel>
+            </StackPanel>
+          </ScrollViewer>
         </DockPanel>
       </TabItem>
       <TabItem Header="Limpieza">

@@ -31,6 +31,7 @@ Netto se abre sin permisos especiales. Windows preguntará si quieres permitir q
 | --- | --- |
 | Limpiar los temporales y errores de Windows | Limpieza > **Reiniciar como administrador** |
 | Borrar o restaurar entradas del sistema en el registro | Limpieza > **Reiniciar como administrador**, y luego Registro |
+| Apagar funciones de todo el equipo, como los widgets | Publicidad y extras. Pregunta una vez por cada cambio |
 | Cambiar servicios y programas de inicio de todos los usuarios | Limpieza > **Reiniciar como administrador**, y luego Inicio |
 | Instalar actualizaciones y controladores | Windows y drivers > **Reiniciar como administrador** |
 | Reparar Windows, comprobar discos o crear un punto de restauración | Herramientas. Pregunta al pulsar cada una |
@@ -64,6 +65,7 @@ Al abrir Netto eliges qué quieres hacer, y dentro de cada sección tienes el me
 | 2. Actualizar | Windows y drivers | Instala actualizaciones y controladores desde Windows Update |
 |  | Aplicaciones | Busca e instala versiones nuevas con winget |
 | 3. Limpiar | Programas | Abre el desinstalador de cada programa y quita aplicaciones preinstaladas |
+|  | Publicidad y extras | Apaga anuncios, sugerencias, widgets y otras funciones de Windows, y quita varias aplicaciones preinstaladas a la vez |
 |  | Limpieza | Temporales, informes de errores, caché, historial y cookies de navegadores, papelera, descargas de Windows Update |
 |  | Mapa del disco | Muestra qué carpetas ocupan más y permite recorrerlas |
 |  | Archivos grandes | Localiza archivos de más de 100 MB |
@@ -113,6 +115,16 @@ Limpiar el registro libera muy poco espacio y no acelera el equipo, y Microsoft 
 - Consulta las [versiones publicadas](https://github.com/oscaja/netto/releases) en este repositorio y no envía datos tuyos. GitHub ve tu dirección IP, como en cualquier visita.
 - Nunca instala nada sin preguntar. Antes de sustituir el `.exe` comprueba que coincide con el `SHA256SUMS.txt` publicado. Eso detecta descargas dañadas, pero no sustituye a una firma digital.
 - Si algo falla, sigues con la versión que tenías.
+
+## Publicidad y extras
+
+- No se toca Defender, Windows Update, Microsoft Store ni ninguna pieza de la que dependan otras aplicaciones.
+- Todo se puede volver a activar. Al hacerlo, Netto deja el valor que trae Windows.
+- Usa ajustes del usuario y directivas de Microsoft. Con las directivas, Configuración o Edge dicen que las administra tu organización.
+- Netto no ofrece lo que tu versión no admite. Recuerdos (Recall) y Noticias e intereses no salen en Windows Home, porque Microsoft no documenta ahí esas directivas.
+- Una actualización grande de Windows puede volver a activar algo. Al abrir la sección se ve el estado real.
+- Quitar una aplicación solo afecta a tu usuario y borra sus datos. Las que Microsoft ha retirado no se pueden volver a instalar.
+- Las quitadas se anotan solo en este PC, en `%LOCALAPPDATA%\Netto\quitadas.txt`.
 
 ## Analizador wifi
 
@@ -168,10 +180,11 @@ El programa queda en `dist\Netto.exe`. El código usa C# 5, la versión que admi
 - `src/NetworkSpeed.cs`: test de velocidad.
 - `src/SelfUpdate.cs`: actualización del propio Netto.
 - `src/Wifi.cs`: lectura de redes wifi y canal recomendado.
+- `src/WindowsExtras.cs`: funciones de Windows que se pueden apagar. Aquí se añaden más.
 - `src/Devices.cs`: equipos conectados a la red.
 - `src/Stability.cs`: medida de estabilidad.
 - `assets/fabricantes.gz`: fabricantes por dirección física. Se genera con `assets/fabricantes.py`.
-- `src/App.cs`, `src/HomePages.cs`, `src/HealthPages.cs`, `src/TransferPages.cs`, `src/HistoryPage.cs`, `src/SelfUpdatePage.cs`, `src/WifiPage.cs`, `src/NetworkPages.cs`, `src/Pages.cs`, `src/InstallPage.cs`, `src/SystemPages.cs`, `src/ToolPages.cs`, `src/MainWindow.xaml`: interfaz.
+- `src/App.cs`, `src/HomePages.cs`, `src/HealthPages.cs`, `src/TransferPages.cs`, `src/HistoryPage.cs`, `src/SelfUpdatePage.cs`, `src/WifiPage.cs`, `src/ExtrasPage.cs`, `src/NetworkPages.cs`, `src/Pages.cs`, `src/InstallPage.cs`, `src/SystemPages.cs`, `src/ToolPages.cs`, `src/MainWindow.xaml`: interfaz.
 - `tests/Tests.cs`: pruebas, dentro de una carpeta temporal y una clave de registro propias.
 
 ## Publicar una versión
