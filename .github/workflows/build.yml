@@ -114,6 +114,57 @@ jobs:
           if (-not ($texts -match 'EstTitle=Falla tu operador')) { throw 'La estabilidad no llega a su conclusion.' }
           if (-not ($found -match 'DisTitle=2 equipos nuevos')) { throw 'No se avisa de los equipos nuevos.' }
           if (-not $p.CloseMainWindow() -or -not $p.WaitForExit(15000)) { throw 'Netto no se ha cerrado bien.' }
+      - name: Publicidad y extras cambia Windows de verdad y lo deja como estaba
+        shell: powershell
+        run: |
+          Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing, System.Windows.Forms
+          mkdir capturas -Force | Out-Null
+          $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+          $read = { param($path, $name) (Get-ItemProperty $path -ErrorAction SilentlyContinue).$name }
+          $state = { @((& $read 'HKLM:\SOFTWARE\Policies\Microsoft\Dsh' 'AllowNewsAndInterests'), (& $read 'HKCU:\Software\Policies\Microsoft\Windows\Explorer' 'DisableSearchBoxSuggestions'), (& $read 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'NewTabPageContentEnabled')) -join ',' }
+          $before = & $state
+          $off = Start-Process dist\Netto.exe "--extras $sid 0 widgets bing edge-noticias" -PassThru -Wait
+          $changed = & $state
+          $on = Start-Process dist\Netto.exe "--extras $sid 1 widgets bing edge-noticias" -PassThru -Wait
+          $after = & $state
+          "::notice::Extras antes=$before apagado=$changed despues=$after codigos=$($off.ExitCode),$($on.ExitCode)"
+          if ($off.ExitCode -ne 0 -or $on.ExitCode -ne 0 -or $changed -ne '0,1,0' -or $after -ne ',,') { throw 'Los ajustes con administrador no se aplican bien.' }
+
+          $p = Start-Process dist\Netto.exe -PassThru
+          Start-Sleep 15
+          $p.Refresh()
+          $w = [Windows.Automation.AutomationElement]::FromHandle($p.MainWindowHandle)
+          $by = { param($id) $w.FindFirst([Windows.Automation.TreeScope]::Descendants, (New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::AutomationIdProperty, $id))) }
+          $invoke = { param($e) $e.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke() }
+          $shot = { param($name)
+            $r = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $b = New-Object Drawing.Bitmap $r.Width, $r.Height
+            [Drawing.Graphics]::FromImage($b).CopyFromScreen(0, 0, 0, 0, $b.Size)
+            $b.Save("$pwd\capturas\$name.png") }
+          $card = $w.FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.Name -eq '3. Limpiar' -and $_.Current.ControlType -eq [Windows.Automation.ControlType]::Button } | Select-Object -First 1
+          & $invoke $card
+          Start-Sleep 2
+          (& $by 'ExtTab').GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
+          Start-Sleep 6
+          $first = (& $by 'ExtStatus').Current.Name
+          & $shot 'extras-1'
+          & $invoke (& $by 'ExtAds')
+          Start-Sleep 2
+          & $shot 'extras-2'
+          [Windows.Forms.SendKeys]::SendWait('{ENTER}')
+          Start-Sleep 5
+          $second = (& $by 'ExtStatus').Current.Name
+          $id = & $read 'HKCU:\Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo' 'Enabled'
+          & $invoke (& $by 'ExtUndo')
+          Start-Sleep 5
+          $third = (& $by 'ExtStatus').Current.Name
+          $back = & $read 'HKCU:\Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo' 'Enabled'
+          (& $by 'ExtScroll').GetCurrentPattern([Windows.Automation.ScrollPattern]::Pattern).SetScrollPercent(-1, 100)
+          Start-Sleep 1
+          & $shot 'extras-3'
+          "::notice::Extras pantalla: $first | $second (id=$id) | $third (id=$back)"
+          if ($id -ne 0 -or $back -ne 1) { throw 'Apagar la publicidad o deshacer no cambia los ajustes.' }
+          if (-not $p.CloseMainWindow() -or -not $p.WaitForExit(15000)) { throw 'Netto no se ha cerrado bien.' }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
