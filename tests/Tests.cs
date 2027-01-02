@@ -607,6 +607,15 @@ static class Tests
         var cards = xaml == null ? new List<string>() : System.Text.RegularExpressions.Regex.Matches(xaml, "<Button[^>]* Tag=\"([^\"{]+)\"").Cast<System.Text.RegularExpressions.Match>().Select(m => m.Groups[1].Value).ToList();
         Check(cards.Count == 13 && cards.All(c => xaml.Contains("Header=\"" + c + "\"")), "inicio de la app: cada botón lleva a una sección que existe");
         Check(xaml != null && ReviewCheck.List().All(c => xaml.Contains("Header=\"" + c.Section + "\"")), "revisión: cada apartado lleva a una sección que existe");
+        Check(xaml != null && ReviewCheck.List().All(c => c.Start == null || xaml.Contains("x:Name=\"" + c.Start + "\" Content=\"Analizar\"")
+            || System.Text.RegularExpressions.Regex.IsMatch(xaml, "x:Name=\"" + c.Start + "\" [^>]*Content=\"Buscar\"")), "revisión: el botón que empieza cada búsqueda existe");
+        Check(ReviewCheck.Headline(0, 0) == "Todo en orden" && ReviewCheck.Headline(0, 2) == "Sin avisos" && ReviewCheck.Headline(1, 1) == "1 cosa que mirar"
+            && ReviewCheck.Headline(3, 0) == "3 cosas que mirar", "revisión: la conclusión cuenta los avisos y no da por bueno lo que no se ha podido leer");
+        var logo = new[] { "#7A7F8C", "#F2A93B", "#1F2229" };
+        Check(xaml != null && System.Text.RegularExpressions.Regex.Matches(xaml, "#[0-9A-Fa-f]{6}").Cast<System.Text.RegularExpressions.Match>().All(m => Theme.Knows(m.Value) || logo.Contains(m.Value)),
+            "modo oscuro: todos los colores de la ventana tienen pareja");
+        Check(Theme.Xaml("Background=\"#FFFFFF\" Foreground=\"White\" Fill=\"#F2A93B\"", true) == "Background=\"#1A242B\" Foreground=\"#06262F\" Fill=\"#F2A93B\""
+            && Theme.Xaml("\"#FFFFFF\"", false) == "\"#FFFFFF\"" && Theme.Color("#A33A00", true) == "#FFB38A" && Theme.Color("#A33A00", false) == "#A33A00", "modo oscuro: traduce los colores y respeta el logo");
     }
 
     static void TestTransfer(string root)

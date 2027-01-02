@@ -55,11 +55,11 @@ El wifi tiene que estar encendido, aunque uses el cable. Sin este permiso solo d
 
 ## Qué hace
 
-Al abrir Netto eliges qué quieres hacer, y dentro de cada sección tienes el menú completo. Sigue el orden recomendado para un mantenimiento completo:
+Al abrirse, Netto revisa el equipo sin cambiar nada y te dice qué hay que mirar. También puedes elegir tú qué hacer, y dentro de cada sección tienes el menú completo. Sigue el orden recomendado para un mantenimiento completo:
 
 | Paso | Sección | Función |
 | --- | --- | --- |
-| 1. Revisar | Revisión | Comprueba todo el equipo con un clic y lleva a lo que necesita atención |
+| 1. Revisar | Revisión | El detalle de esa revisión, apartado a apartado, y el acceso a lo que necesita atención |
 |  | Seguridad | Antivirus, cortafuegos, cifrado, arranque seguro, TPM y fin de soporte de Windows |
 |  | Fallos | Explica pantallazos, apagados inesperados y programas o discos con errores |
 | 2. Actualizar | Windows y drivers | Instala actualizaciones y controladores desde Windows Update |
@@ -83,7 +83,7 @@ Al abrir Netto eliges qué quieres hacer, y dentro de cada sección tienes el me
 |  | Historial | Lo que Netto ha cambiado, en `Documentos\Netto\historial.txt` |
 |  | Actualizar Netto | Avisa de versiones nuevas y las instala si lo aceptas |
 
-Al abrirse, Netto consulta en GitHub si hay una versión nueva y comprueba la red con 1.1.1.1 y la página de prueba de Microsoft. Por lo demás, solo usan Internet Revisión, Windows y drivers (Windows Update), Aplicaciones, Instalar y Cambio de PC (winget), y Red (1.1.1.1 y la página de prueba de Microsoft). La medida de estabilidad contacta cada segundo con 1.1.1.1 y 9.9.9.9 mientras está en marcha. El test de velocidad usa los servidores públicos de [LibreSpeed](https://librespeed.org), solo al pulsar el botón, y gasta hasta unos 600 MB. Reparar Windows, en Herramientas, también puede descargar archivos.
+Al abrirse, Netto consulta en GitHub si hay una versión nueva, comprueba la red con 1.1.1.1 y la página de prueba de Microsoft, y pregunta a Windows Update y a winget si falta algo por actualizar. No instala nada. Por lo demás, solo usan Internet Revisión, Windows y drivers (Windows Update), Aplicaciones, Instalar y Cambio de PC (winget), y Red (1.1.1.1 y la página de prueba de Microsoft). La medida de estabilidad contacta cada segundo con 1.1.1.1 y 9.9.9.9 mientras está en marcha. El test de velocidad usa los servidores públicos de [LibreSpeed](https://librespeed.org), solo al pulsar el botón, y gasta hasta unos 600 MB. Reparar Windows, en Herramientas, también puede descargar archivos.
 
 ## Cómo evita borrar de más
 
@@ -183,6 +183,7 @@ El programa queda en `dist\Netto.exe`. El código usa C# 5, la versión que admi
 - `src/WindowsExtras.cs`: funciones de Windows que se pueden apagar. Aquí se añaden más.
 - `src/Devices.cs`: equipos conectados a la red.
 - `src/Stability.cs`: medida de estabilidad.
+- `src/Theme.cs`: colores en claro y en oscuro. Con la variable `NETTO_TEMA=oscuro` o `claro` se prueba sin cambiar Windows.
 - `assets/fabricantes.gz`: fabricantes por dirección física. Se genera con `assets/fabricantes.py`.
 - `src/App.cs`, `src/HomePages.cs`, `src/HealthPages.cs`, `src/TransferPages.cs`, `src/HistoryPage.cs`, `src/SelfUpdatePage.cs`, `src/WifiPage.cs`, `src/ExtrasPage.cs`, `src/NetworkPages.cs`, `src/Pages.cs`, `src/InstallPage.cs`, `src/SystemPages.cs`, `src/ToolPages.cs`, `src/MainWindow.xaml`: interfaz.
 - `tests/Tests.cs`: pruebas, dentro de una carpeta temporal y una clave de registro propias.
