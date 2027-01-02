@@ -69,7 +69,7 @@ tap "Aplicaciones"; sees "Toca una aplicación"; sleep 3; shot aplicaciones; bac
 tap "Papelera"; tap "Marcar todo"; tap "Recuperar"; sees "1 archivo recuperado."; shot papelera
 [ "$(adb shell 'ls /sdcard/Download/a.bin /sdcard/Documents/b.bin 2>/dev/null' | wc -l)" = 2 ] || fail "La papelera no ha devuelto el archivo."
 back; back
-tap "4. Batería y equipo"; tap "Batería"; sees "Temperatura"; shot bateria; back; tap "Equipo"; sees "Procesador"; back; back
+tap "4. Optimizar"; tap "Qué lo frena"; sees "Ahorro de batería"; sees "Apagado"; shot optimizar; back; tap "Batería"; sees "Temperatura"; shot bateria; back; tap "Equipo"; sees "Procesador"; back; back
 tap "Permisos"; sees "Ubicación precisa"; sees "Sin conceder"; shot permisos; back; adb shell input swipe 500 700 500 1500 300
 tap "Red y herramientas"; sees "Test de velocidad"; sleep 6; shot red
 echo "::notice::Red: $(dump | grep -oP '(?<= text=")[^"]+' | tr '\n' '|')"
@@ -104,6 +104,12 @@ echo "::notice::Estabilidad: $(seen)"
 back
 wifi "antes de medir la cobertura"; tap "Cobertura por habitaciones"; tap "Sitio, por ejemplo Salón"; adb shell input text Cocina; sleep 1; tap "Medir aquí"; sleep 10; sees "Cocina"; sees "De momento, la señal llega bien."; shot cobertura
 back; back
+# Shizuku, ya instalada, hace de aplicación que trabaja sin límite. El ahorro de batería debe salir como aviso.
+adb shell dumpsys deviceidle whitelist +$S > /dev/null; adb shell dumpsys battery unplug; adb shell settings put global low_power 1; sleep 2
+tap "4. Optimizar"; tap "Qué lo frena"; sees "Alarga la batería a cambio de velocidad"; sees "1 aplicación"; shot optimizar-avisos
+echo "::notice::Optimizar: $(seen)"
+back; tap "Segundo plano"; sees "Batería sin límite"; shot segundo-plano; tap "Shizuku"; sees "Abrir sus ajustes"; shot segundo-plano-ajustes; tap "Cerrar"; back; back
+adb shell settings put global low_power 0; adb shell dumpsys battery reset
 tap "Analizador wifi"; sees "Netto necesita el permiso de ubicación"; shot wifi-permiso; back
 adb shell pm grant $P android.permission.ACCESS_COARSE_LOCATION; adb shell pm grant $P android.permission.ACCESS_FINE_LOCATION
 adb shell cmd location set-location-enabled false; sleep 4

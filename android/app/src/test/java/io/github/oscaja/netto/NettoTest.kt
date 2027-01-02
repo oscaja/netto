@@ -101,6 +101,13 @@ class NettoTest {
         assertEquals(sum, Releases.checksum("$sum  Netto.apk\n")); assertNull(Releases.checksum("$sum  Netto.exe\n")); assertNull(Releases.checksum("abc  Netto.apk"))
     }
 
+    @Test fun `segundo plano y sin usar solo señalan aplicaciones del usuario`() {
+        fun app(pkg: String, hours: Long = 0, free: Boolean = false, system: Boolean = false, used: Long = 0, installed: Long = 0) = App(pkg, pkg, system, true, installed).apply { hidden = hours * 3_600_000; unlimited = free; lastUsed = used }
+        assertEquals(listOf("mucho", "poco", "libre"), listOf(app("nada"), app("libre", free = true), app("poco", 1), app("android", 90, system = true), app("mucho", 30), app("netto", 9)).busy("netto").map { it.pkg })
+        val now = 1000 * Device.DAY
+        assertEquals(listOf("vieja"), listOf(app("vieja", used = now - 200 * Device.DAY), app("usada", used = now - Device.DAY), app("nueva", installed = now - Device.DAY), app("android", system = true), app("netto")).unused("netto", now).map { it.pkg })
+    }
+
     @Test fun `el reparto por tipos nunca pasa de lo ocupado`() {
         val s = Storage.shares(100, 40, 30, 10, 5, 1, 20); assertEquals(listOf(30L, 10L, 5L, 1L, 4L, 10L, 40L), listOf(s.apps, s.photos, s.videos, s.audio, s.others, s.system, s.free))
         val t = Storage.shares(100, 60, 35, 10, 5, 1, 20); assertEquals(20L, t.apps); assertEquals(0L, t.system)

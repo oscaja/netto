@@ -312,17 +312,48 @@ class MapPage(a: MainActivity) : GatedPage(a, "Almacenamiento") {
     }
 }
 
-class AppsPage(a: MainActivity) : GatedPage(a, "Aplicaciones") {
+/** Las que necesitan saber cuánto se usa cada aplicación. */
+abstract class UsagePage(a: MainActivity, title: String) : GatedPage(a, title) {
+    override fun allowed() = a.device.canReadUsage()
+    override fun gate() = ask("Netto necesita ver el uso de las aplicaciones",
+        "Android solo dice cuánto ocupa cada aplicación y cuándo la usaste con el permiso «Acceso a datos de uso». Netto no guarda ni envía esos datos.\n\n1. Al pulsar se abre una lista: busca Netto y tócalo.\n2. Activa «Permitir acceso a datos de uso».\n3. Vuelve a Netto con Atrás.\n\n" + RESTRICTED) { a.launch(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }
+}
+
+/** Aplicaciones que trabajan sin estar abiertas. Limitarlas se hace en los ajustes de Android. */
+class BusyPage(a: MainActivity) : UsagePage(a, "Segundo plano") {
+    private lateinit var status: TextView
+    private lateinit var lines: Ui.Lines
+
+    override fun main(): View {
+        status = ui.hint("Comprobando…")
+        lines = ui.Lines(false, {}) { choose(it.item as App) }
+        return listPage(this, ui.hint("Aplicaciones que instalaste y que han trabajado más de una hora sin estar en pantalla en los últimos 7 días, o que pueden gastar batería sin límite. Es normal en las de música, mapas, relojes o VPN. Toca una para limitarla."), status, lines, ui.button("Ver el uso de la batería") { a.launch(Intent(Intent.ACTION_POWER_USAGE_SUMMARY)) })
+    }
+
+    override fun started() = a.work(cancel, { a.device.apps(cancel).busy(a.packageName) }, failed(status)) { list ->
+        lines.show(list.map { app ->
+            val used = if (app.lastUsed > 0) "Último uso: ${day(app.lastUsed)}" else "Sin uso registrado en un año"
+            Line(app, app.name, used + if (app.unlimited) " · Batería sin límite" else "", if (app.hidden >= 60_000) (app.hidden / 60_000).let { if (it < 60) "$it min" else "${it / 60} h" } else "", picture = Pictures.app(app.pkg))
+        })
+        status.text = if (list.isEmpty()) "Ninguna destaca: no hay nada que limitar." else count(list.size, "aplicación.", "aplicaciones.") + if (Build.VERSION.SDK_INT < 29) " Las horas solo se saben desde Android 10." else ""
+    }
+    override fun again() = started()
+
+    private fun choose(app: App) {
+        android.app.AlertDialog.Builder(a).setTitle(app.name)
+            .setMessage("Para que gaste menos, entra en sus ajustes, toca Batería y elige «Optimizada», o «Restringida» si no necesitas que trabaje sola.\n\nRestringida puede retrasar sus avisos. No lo hagas con mensajería, alarmas, relojes o aplicaciones de salud.")
+            .setNegativeButton("Cerrar", null)
+            .setPositiveButton("Abrir sus ajustes") { _, _ -> a.launch(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${app.pkg}"))) }.show()
+    }
+}
+
+class AppsPage(a: MainActivity) : UsagePage(a, "Aplicaciones") {
     private lateinit var status: TextView
     private lateinit var lines: Ui.Lines
     private lateinit var sort: TextView
     private var apps = emptyList<App>()
     private var byUse = false
     private var system = false
-
-    override fun allowed() = a.device.canReadUsage()
-    override fun gate() = ask("Netto necesita ver el uso de las aplicaciones",
-        "Android solo dice cuánto ocupa cada aplicación y cuándo la usaste con el permiso «Acceso a datos de uso». Netto no guarda ni envía esos datos.\n\n1. Al pulsar se abre una lista: busca Netto y tócalo.\n2. Activa «Permitir acceso a datos de uso».\n3. Vuelve a Netto con Atrás.\n\n" + RESTRICTED) { a.launch(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }
 
     override fun main(): View {
         status = ui.hint("Midiendo…")
