@@ -26,7 +26,34 @@ data class Item(val file: File, val size: Long, val modified: Long) {
 
 class DeleteResult(val done: List<Item>, val failed: Int) { val bytes = done.sumOf { it.size } }
 
+/** Tipos que se distinguen por la extensión. */
+enum class Kind(val label: String, val extensions: Set<String>) {
+    PHOTO("Fotos", setOf("jpg", "jpeg", "png", "webp", "heic", "heif", "gif", "bmp", "dng", "avif")),
+    VIDEO("Vídeos", setOf("mp4", "mkv", "mov", "3gp", "webm", "avi", "m4v", "ts", "mpg", "mpeg")),
+    AUDIO("Audio", setOf("mp3", "m4a", "aac", "ogg", "opus", "flac", "wav", "amr", "wma"));
+
+    fun matches(file: File) = file.extension.lowercase() in extensions
+}
+
+/** Cuánto ocupa cada tipo. system es lo que Android no atribuye a nada más. */
+class Shares(val apps: Long, val photos: Long, val videos: Long, val audio: Long, val others: Long, val system: Long, val free: Long)
+
 object Storage {
+    /** files incluye fotos, vídeos, audio y lo demás. Android cuenta dos veces algunos archivos de las aplicaciones: las cifras se ajustan para no pasar de lo ocupado. */
+    fun shares(total: Long, free: Long, apps: Long, photos: Long, videos: Long, audio: Long, files: Long): Shares {
+        val used = maxOf(0, total - free)
+        val others = maxOf(0, files - photos - videos - audio)
+        val own = minOf(apps, maxOf(0, used - photos - videos - audio - others))
+        return Shares(own, photos, videos, audio, others, maxOf(0, used - own - photos - videos - audio - others), free)
+    }
+
+    /** Todos los archivos de un tipo, de mayor a menor. Lo oculto no: suelen ser copias que hacen las aplicaciones. */
+    fun ofKind(roots: List<File>, kind: Kind, cancel: Cancel): List<Item> {
+        val found = ArrayList<Item>()
+        for (root in roots) walk(root, cancel, { !it.name.startsWith(".") && !isTrash(it, root) }) { if (kind.matches(it) && !it.name.startsWith(".")) found.add(Item(it)) }
+        return found.sortedByDescending { it.size }
+    }
+
     const val TRASH = "Netto/Papelera"
 
     /** Android no deja leer estas dos carpetas a ninguna aplicación: se omiten para no dar errores ni cifras a medias. */

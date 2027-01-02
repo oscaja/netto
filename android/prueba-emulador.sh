@@ -1,4 +1,5 @@
 #!/bin/bash
+# Uso: prueba-emulador.sh Netto.apk Shizuku.apk Netto-antigua.apk
 # Abre Netto en un Android virtual y recorre sus secciones. Recibe el APK de Netto y el de Shizuku. Falla si se cierra o si falta algo esencial.
 set -u
 P=io.github.oscaja.netto
@@ -10,10 +11,10 @@ fail() { echo "::error::$1 Se ve: $(seen)"; shot fallo; adb shell dumpsys window
 dump() { adb shell 'rm -f /sdcard/v.xml; uiautomator dump /sdcard/v.xml > /dev/null 2>&1; cat /sdcard/v.xml 2> /dev/null'; }
 sees() { for _ in $(seq 20); do dump | grep -qF "$1" && return 0; sleep 1; done; fail "No aparece «$1»."; }
 tap() { # toca el primer elemento con ese texto exacto, bajando si hace falta
-  for _ in $(seq 6); do
+  for n in $(seq 14); do
     local b; b=$(dump | grep -oP "text=\"\Q$1\E\"[^>]*bounds=\"\K[^\"]+" | head -1)
     if [ -n "$b" ]; then IFS='[],' read -r _ x1 y1 _ x2 y2 _ <<< "$b"; at="$(((x1+x2)/2)) $(((y1+y2)/2))"; adb shell input tap $at; sleep 2; return 0; fi
-    adb shell input swipe 500 1500 500 700 300; sleep 1
+    if [ "$n" -lt 8 ]; then adb shell input swipe 500 1500 500 700 300; else adb shell input swipe 500 700 500 1700 200; fi; sleep 1 # baja y, si no está, sube
   done
   fail "No se puede tocar «$1» (línea ${BASH_LINENO[0]})."
 }
@@ -28,11 +29,21 @@ wifi() { # el wifi del emulador a veces se cae: lo anota y lo recupera, porque s
 }
 back() { adb shell input keyevent BACK; sleep 1; }
 
+# Actualización desde la propia Netto: descarga de verdad la última publicada. La firma de esta prueba es otra, así que Android debe rechazarla.
+adb install "$3" || fail "No se instala la antigua."
+adb shell am start -W -n $P/.MainActivity; sees "Hay una versión nueva de Netto"; shot aviso
+adb shell input tap 540 330; sees "Actualizar Netto"; tap "Actualizar Netto"; sees "Permite que Netto se actualice"; shot actualizar-permiso; tap "Cancelar"
+adb shell appops set --uid $P REQUEST_INSTALL_PACKAGES allow; adb shell appops set $P REQUEST_INSTALL_PACKAGES allow
+tap "Actualizar Netto"; for _ in $(seq 40); do dump | grep -qE 'otra firma|text="Update"|No se ha' && break; sleep 1; done; shot actualizar
+echo "::notice::Actualizar: $(seen)"
+if dump | grep -q 'text="Update"'; then tap "Update"; fi
+sees "lleva otra firma"; shot actualizar-firma
+adb shell am force-stop $P
 adb install -r "$1" || fail "No se instala."
 adb shell mkdir -p /sdcard/Download /sdcard/Documents
-adb shell 'head -c 120000000 /dev/zero > /sdcard/Download/grande.bin; head -c 300000 /dev/urandom > /sdcard/Download/a.bin; cp /sdcard/Download/a.bin /sdcard/Documents/b.bin; echo x > /sdcard/Download/viejo.tmp; touch -d "2020-01-01 00:00:00" /sdcard/Download/viejo.tmp'
+adb shell 'head -c 120000000 /dev/zero > /sdcard/Download/grande.bin; head -c 300000 /dev/urandom > /sdcard/Download/a.bin; cp /sdcard/Download/a.bin /sdcard/Documents/b.bin; echo x > /sdcard/Download/viejo.tmp; touch -d "2020-01-01 00:00:00" /sdcard/Download/viejo.tmp; mkdir -p /sdcard/Pictures /sdcard/Movies; screencap -p /sdcard/Pictures/captura.png; screenrecord --time-limit 3 /sdcard/Movies/pantalla.mp4; for f in Pictures/captura.png Movies/pantalla.mp4; do am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/$f > /dev/null; done'
 adb shell am start -W -n $P/.MainActivity
-sees "¿Qué quieres hacer?"; sleep 8; shot inicio
+sees "¿Qué quieres hacer?"; sees "cosas que mirar"; sees "libres de"; sees "Bloqueo de pantalla"; shot inicio
 tap "3. Limpiar"; tap "Limpieza"; sees "Netto necesita acceso a tus archivos"; shot permiso
 adb shell appops set --uid $P MANAGE_EXTERNAL_STORAGE allow
 adb shell appops set $P GET_USAGE_STATS allow
@@ -49,12 +60,16 @@ tap "Archivos grandes"; sees "grande.bin"; shot grandes; back
 tap "Duplicados"; sees "Grupo 1: 2 copias"; tap "Elegir las copias más nuevas"; tap "Mover a la papelera"; tap "Mover"; sees "en la papelera de Netto"; shot duplicados
 [ "$(adb shell 'ls /sdcard/Download/a.bin /sdcard/Documents/b.bin 2>/dev/null' | wc -l)" = 1 ] || fail "No queda exactamente una copia."
 back
-tap "Almacenamiento"; sees "Download"; shot almacenamiento; back
+tap "Almacenamiento"; sees "Android y lo que no detalla"; sleep 2; shot almacenamiento
+echo "::notice::Reparto: $(seen)"
+tap "Fotos"; sees "captura.png"; sleep 2; shot fotos; back
+tap "Vídeos"; sees "pantalla.mp4"; sleep 2; shot videos; back
+tap "Download"; sees "grande.bin"; back; back
 tap "Aplicaciones"; sees "Toca una aplicación"; sleep 3; shot aplicaciones; back
 tap "Papelera"; tap "Marcar todo"; tap "Recuperar"; sees "1 archivo recuperado."; shot papelera
 [ "$(adb shell 'ls /sdcard/Download/a.bin /sdcard/Documents/b.bin 2>/dev/null' | wc -l)" = 2 ] || fail "La papelera no ha devuelto el archivo."
 back; back
-tap "4. Batería y equipo"; tap "Batería"; sees "Temperatura"; shot bateria; back; tap "Equipo"; sees "Procesador"; back; back
+tap "4. Optimizar"; tap "Qué lo frena"; sees "Ahorro de batería"; sees "Apagado"; shot optimizar; back; tap "Batería"; sees "Temperatura"; shot bateria; back; tap "Equipo"; sees "Procesador"; back; back
 tap "Permisos"; sees "Ubicación precisa"; sees "Sin conceder"; shot permisos; back; adb shell input swipe 500 700 500 1500 300
 tap "Red y herramientas"; sees "Test de velocidad"; sleep 6; shot red
 echo "::notice::Red: $(dump | grep -oP '(?<= text=")[^"]+' | tr '\n' '|')"
@@ -89,6 +104,12 @@ echo "::notice::Estabilidad: $(seen)"
 back
 wifi "antes de medir la cobertura"; tap "Cobertura por habitaciones"; tap "Sitio, por ejemplo Salón"; adb shell input text Cocina; sleep 1; tap "Medir aquí"; sleep 10; sees "Cocina"; sees "De momento, la señal llega bien."; shot cobertura
 back; back
+# Shizuku, ya instalada, hace de aplicación que trabaja sin límite. El ahorro de batería debe salir como aviso.
+adb shell dumpsys deviceidle whitelist +$S > /dev/null; adb shell dumpsys battery unplug; adb shell settings put global low_power 1; sleep 2
+tap "4. Optimizar"; tap "Qué lo frena"; sees "Alarga la batería a cambio de velocidad"; sees "1 aplicación"; shot optimizar-avisos
+echo "::notice::Optimizar: $(seen)"
+back; tap "Segundo plano"; sees "Batería sin límite"; shot segundo-plano; tap "Shizuku"; sees "Abrir sus ajustes"; shot segundo-plano-ajustes; tap "Cerrar"; back; back
+adb shell settings put global low_power 0; adb shell dumpsys battery reset
 tap "Analizador wifi"; sees "Netto necesita el permiso de ubicación"; shot wifi-permiso; back
 adb shell pm grant $P android.permission.ACCESS_COARSE_LOCATION; adb shell pm grant $P android.permission.ACCESS_FINE_LOCATION
 adb shell cmd location set-location-enabled false; sleep 4

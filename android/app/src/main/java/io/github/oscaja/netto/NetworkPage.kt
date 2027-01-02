@@ -31,8 +31,10 @@ class NetworkPage(a: MainActivity) : Page(a, "Red") {
             for (c in listOf(cell(down, "Bajada, Mbps"), cell(up, "Subida, Mbps"), cell(latency, "Latencia, ms"))) addView(c, LinearLayout.LayoutParams(0, WRAP, 1f))
         }
         return ui.scroll(ui.column(ui.card(ui.column(ui.text("Test de velocidad", 17f, bold = true), numbers, status, start, gap = 12)),
-            *listOf("Analizador wifi" to "Redes cercanas, canales y señal", "Dispositivos conectados" to "Qué equipos hay en tu red y cuáles son nuevos", "Estabilidad de la conexión" to "Cortes y retrasos: si falla tu wifi o tu operador", "Cobertura por habitaciones" to "Dónde llega mal la señal en tu casa")
-                .map { (name, detail) -> ui.card(ui.column(ui.text(name, 16f, bold = true), ui.hint(detail), gap = 2)) { a.open(name) } }.toTypedArray(), steps, refresh, gap = 12))
+            ui.tool(R.drawable.ic_network, R.color.fillTeal, R.color.primary, "Analizador wifi", "Redes cercanas, canales y señal") { a.open("Analizador wifi") },
+            ui.tool(R.drawable.ic_devices, R.color.fillBlue, R.color.blue, "Dispositivos conectados", "Qué equipos hay en tu red y cuáles son nuevos") { a.open("Dispositivos conectados") },
+            ui.tool(R.drawable.ic_check, R.color.fillGreen, R.color.green, "Estabilidad de la conexión", "Cortes y retrasos: si falla tu wifi o tu operador") { a.open("Estabilidad de la conexión") },
+            ui.tool(R.drawable.ic_home, R.color.fillAmber, R.color.amber, "Cobertura por habitaciones", "Dónde llega mal la señal en tu casa") { a.open("Cobertura por habitaciones") }, steps, refresh, gap = 12))
     }
 
     override fun shown() { if (!checked) check() }

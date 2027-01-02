@@ -19,7 +19,9 @@ import android.net.NetworkCapabilities
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Environment
+import android.os.PowerManager
 import android.os.Process
+import android.os.SystemClock
 import android.os.storage.StorageManager
 import android.provider.Settings
 import android.view.accessibility.AccessibilityManager
@@ -35,11 +37,23 @@ import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
 /** Una fila de información. page o intent dicen adónde lleva su botón. */
-class Info(val name: String, val value: String, val detail: String = "", val warning: Boolean = false, val page: String? = null, val intent: Intent? = null)
+class Info(val name: String, val value: String, val detail: String = "", val warning: Boolean = false, val page: String? = null, val intent: Intent? = null) {
+    fun on(newPage: String, newName: String = name) = Info(newName, value, detail, warning, newPage)
+}
 
 class App(val pkg: String, val name: String, val system: Boolean, val enabled: Boolean, val installed: Long) {
     var size = -1L; var cache = 0L; var lastUsed = 0L
+    /** Tiempo que ha trabajado sin estar en pantalla en la última semana, con un aviso permanente de Android. 0 si no se sabe. */
+    var hidden = 0L
+    /** Exenta del ahorro de batería de Android: puede trabajar cuando quiera. */
+    var unlimited = false
 }
+
+/** Las que instaló el usuario y más trabajan sin que las vea, primero. */
+fun List<App>.busy(own: String) = filter { !it.system && it.enabled && it.pkg != own && (it.hidden >= 3_600_000 || it.unlimited) }.sortedWith(compareByDescending<App> { it.hidden }.thenBy { it.name })
+
+/** Las que instaló el usuario y no ha abierto en 6 meses. */
+fun List<App>.unused(own: String, now: Long) = (now - 180 * Device.DAY).let { old -> filter { !it.system && it.pkg != own && it.installed < old && it.lastUsed < old } }
 
 class Device(private val c: Context) {
     private inline fun <reified T> service(): T = c.getSystemService(T::class.java)
@@ -67,6 +81,30 @@ class Device(private val c: Context) {
         return Info("Espacio libre", bytes(free), "De ${bytes(total)}." + if (low) " Queda menos del 10 %: Android puede ir más lento y dejar de actualizarse." else "", low, "Almacenamiento")
     }
 
+    /** Reparto por tipo, con las cifras de Android. null sin el permiso de datos de uso. */
+    fun shares(): Shares? = if (!canReadUsage()) null else try {
+        val stats = service<StorageStatsManager>()
+        val user = Process.myUserHandle()
+        val files = stats.queryExternalStatsForUser(StorageManager.UUID_DEFAULT, user)
+        val apps = stats.queryStatsForUser(StorageManager.UUID_DEFAULT, user)
+        Storage.shares(total(), free(), apps.appBytes + apps.dataBytes, files.imageBytes, files.videoBytes, files.audioBytes, files.totalBytes - files.appBytes)
+    } catch (_: IOException) { null } catch (_: SecurityException) { null }
+
+    // --- Revisión ---
+
+    /** Lo que se comprueba sin usar internet. El inicio y Revisión parten de aquí: así no se contradicen. */
+    fun review(): List<Info> {
+        val rows = arrayListOf(storage())
+        val alerts = security().filter { it.warning }
+        if (alerts.isEmpty()) rows += Info("Seguridad", "Sin avisos", "", page = "Seguridad") else rows += alerts.map { it.on("Seguridad") }
+        val battery = battery()
+        val bad = battery.filter { it.warning }
+        if (bad.isEmpty()) rows += Info("Batería", battery[0].value, battery.getOrNull(1)?.value.orEmpty(), page = "Batería") else rows += bad.map { it.on("Batería", "Batería") }
+        return rows
+    }
+
+    fun reviewNetwork() = network()[0].on("Red", "Red")
+
     // --- Aplicaciones ---
 
     fun apps(cancel: Cancel): List<App> {
@@ -75,6 +113,8 @@ class Device(private val c: Context) {
         val stats = service<StorageStatsManager>()
         val now = System.currentTimeMillis()
         val used = if (usage) service<UsageStatsManager>().queryAndAggregateUsageStats(now - 365L * DAY, now) else emptyMap()
+        val week = if (usage && Build.VERSION.SDK_INT >= 29) service<UsageStatsManager>().queryAndAggregateUsageStats(now - 7 * DAY, now) else emptyMap()
+        val power = service<PowerManager>()
         return pm.getInstalledPackages(0).mapNotNull { p ->
             cancel.check()
             val info = p.applicationInfo ?: return@mapNotNull null
@@ -84,8 +124,36 @@ class Device(private val c: Context) {
                     size = s.appBytes + s.dataBytes; cache = s.cacheBytes // dataBytes ya incluye la caché
                 } catch (_: Exception) { } // la aplicación puede haberse quitado mientras tanto
                 lastUsed = used[pkg]?.lastTimeUsed ?: 0
+                if (Build.VERSION.SDK_INT >= 29) hidden = week[pkg]?.totalTimeForegroundServiceUsed ?: 0
+                unlimited = power.isIgnoringBatteryOptimizations(pkg)
             }
         }
+    }
+
+    // --- Optimizar ---
+
+    /** Lo que puede hacer que el móvil vaya lento, con datos de Android. Solo mira. */
+    fun slow(cancel: Cancel): List<Info> {
+        val rows = arrayListOf(storage())
+        val power = service<PowerManager>()
+        if (Build.VERSION.SDK_INT >= 29) {
+            val hot = power.currentThermalStatus >= PowerManager.THERMAL_STATUS_MODERATE
+            rows += Info("Temperatura", if (hot) "Demasiado caliente" else "Bien", if (hot) "Android está frenando el procesador para enfriarlo. Deja de cargarlo, quítale la funda y cierra el juego o la cámara." else "El calor no está frenando el procesador.", hot, "Batería")
+        }
+        val saver = power.isPowerSaveMode
+        rows += Info("Ahorro de batería", if (saver) "Activado" else "Apagado", if (saver) "Alarga la batería a cambio de velocidad. Apágalo cuando no lo necesites." else "No está limitando la velocidad.", saver, intent = Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS))
+        val days = SystemClock.elapsedRealtime() / DAY
+        rows += Info("Sin reiniciar desde hace", if (days == 0L) "Menos de un día" else count(days.toInt(), "día", "días"), if (days >= 14) "Reinícialo: cierra lo que se haya quedado atascado. Mantén pulsado el botón de encendido y elige Reiniciar." else "Si lo notas lento, reiniciar es lo primero que conviene probar.", days >= 14)
+        if (canReadUsage()) {
+            val apps = apps(cancel)
+            val busy = apps.busy(c.packageName)
+            rows += Info("Trabajan en segundo plano", if (busy.isEmpty()) "Ninguna" else count(busy.size, "aplicación", "aplicaciones"), if (busy.isEmpty()) "Ninguna de las que instalaste destaca." else "Mira cuáles son y limita las que no necesites: " + busy.take(3).joinToString { it.name } + if (busy.size > 3) "…" else ".", page = "Segundo plano")
+            val unused = apps.unused(c.packageName, System.currentTimeMillis())
+            rows += Info("Aplicaciones sin usar", if (unused.isEmpty()) "Ninguna" else "${unused.size}", if (unused.isEmpty()) "" else "No las has abierto en 6 meses. Quitarlas libera espacio y evita que trabajen por su cuenta.", page = "Aplicaciones")
+        } else rows += Info("Aplicaciones", "Falta permiso", "Netto necesita permiso para ver cuáles trabajan en segundo plano y cuáles no usas.", page = "Segundo plano")
+        val motion = Settings.Global.getFloat(c.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0
+        rows += Info("Animaciones", if (motion) "Activadas" else "Quitadas", if (motion) "En un móvil lento, quitarlas hace que las pantallas aparezcan antes. Está en Accesibilidad, Color y movimiento, Quitar animaciones. El nombre cambia según el fabricante." else "Las pantallas aparecen sin esperas.", intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        return rows.sortedByDescending { it.warning }
     }
 
     // --- Batería ---
@@ -135,7 +203,8 @@ class Device(private val c: Context) {
         val encrypted = crypt in setOf(DevicePolicyManager.ENCRYPTION_STATUS_ACTIVE, DevicePolicyManager.ENCRYPTION_STATUS_ACTIVE_DEFAULT_KEY, DevicePolicyManager.ENCRYPTION_STATUS_ACTIVE_PER_USER)
         rows += Info("Cifrado", if (encrypted) "Activado" else "Desactivado", if (encrypted) "Sin desbloquear el equipo no se pueden leer tus datos." else "Quien tenga el equipo podría leer tus datos.", !encrypted)
         val adb = Settings.Global.getInt(c.contentResolver, Settings.Global.ADB_ENABLED, 0) == 1
-        rows += Info("Depuración USB", if (adb) "Activada" else "Desactivada", if (adb) "Permite controlar el equipo desde un ordenador autorizado. Apágala si no la usas." else "", adb,
+        val shizuku = MacReader(c).wanted // la ha activado a propósito: no es un descuido
+        rows += Info("Depuración USB", if (adb) "Activada" else "Desactivada", if (!adb) "" else if (shizuku) "Permite controlar el equipo desde un ordenador autorizado. La necesita Shizuku, que usas para ver la MAC de los dispositivos." else "Permite controlar el equipo desde un ordenador autorizado. Apágala si no la usas.", adb && !shizuku,
             intent = if (adb) Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS) else null)
         // Estos dos permisos son los que más aprovechan las aplicaciones maliciosas.
         val pm = c.packageManager
@@ -147,7 +216,7 @@ class Device(private val c: Context) {
         val admins = names(service<DevicePolicyManager>().activeAdmins.orEmpty().map { it.packageName })
         rows += Info("Administradores", if (admins.isEmpty()) "Ninguno" else "${admins.size}", if (admins.isEmpty()) "Ninguna aplicación instalada por ti administra el equipo."
             else "Pueden bloquear o borrar el equipo: ${admins.joinToString()}. Quita las que no reconozcas.", admins.isNotEmpty(), intent = Intent(Settings.ACTION_SECURITY_SETTINGS))
-        rows += Info("Play Protect", "Sin datos", "Android no deja que otras aplicaciones vean si está activo. Compruébalo en Google Play: tu foto, Play Protect.", intent = pm.getLaunchIntentForPackage("com.android.vending"))
+        rows += Info("Play Protect", "Compruébalo", "Android no deja que otras aplicaciones vean si está activo. Míralo en Google Play: tu foto, Play Protect.", intent = pm.getLaunchIntentForPackage("com.android.vending"))
         return rows
     }
 
@@ -165,7 +234,7 @@ class Device(private val c: Context) {
             Info("Memoria", bytes(memory.totalMem), "${bytes(memory.availMem)} disponibles. Android la gestiona solo: cerrar aplicaciones no lo acelera."),
             Info("Almacenamiento", bytes(total()), "${bytes(free())} libres.", page = "Almacenamiento"),
             Info("Pantalla", "${screen.widthPixels} × ${screen.heightPixels}", "Zona que puede usar Netto."),
-            Info("Encendido desde hace", (android.os.SystemClock.elapsedRealtime() / 60000).let { m -> if (m < 60) "$m min" else if (m < 2880) "${m / 60} h" else "${m / 1440} días" })
+            Info("Encendido desde hace", (SystemClock.elapsedRealtime() / 60000).let { m -> if (m < 60) "$m min" else if (m < 2880) "${m / 60} h" else "${m / 1440} días" })
         )
     }
 

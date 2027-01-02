@@ -92,6 +92,27 @@ class NettoTest {
         assertTrue(Releases.compare("0.10.0", "0.9.9") > 0); assertEquals(0, Releases.compare("1.0", "1.0.0"))
     }
 
+    @Test fun `solo descarga Netto de su propia versión y con suma`() {
+        val base = "https://github.com/oscaja/netto/releases/download/android-v2.0.0/"
+        fun json(apk: String) = """[{"tag_name":"android-v2.0.0","assets":[{"name":"Netto.apk","browser_download_url":"$apk"},{"name":"SHA256SUMS.txt","browser_download_url":"${base}SHA256SUMS.txt"}]}]"""
+        assertEquals("${base}Netto.apk", Releases.parse(json("${base}Netto.apk"))!!.apk); assertEquals("${base}SHA256SUMS.txt", Releases.parse(json("x"))!!.sums)
+        assertEquals("", Releases.parse(json("https://otro.example/Netto.apk"))!!.apk); assertEquals("", Releases.parse("""[{"tag_name":"android-v2.0.0"}]""")!!.apk)
+        val sum = "ab".repeat(32)
+        assertEquals(sum, Releases.checksum("$sum  Netto.apk\n")); assertNull(Releases.checksum("$sum  Netto.exe\n")); assertNull(Releases.checksum("abc  Netto.apk"))
+    }
+
+    @Test fun `segundo plano y sin usar solo señalan aplicaciones del usuario`() {
+        fun app(pkg: String, hours: Long = 0, free: Boolean = false, system: Boolean = false, used: Long = 0, installed: Long = 0) = App(pkg, pkg, system, true, installed).apply { hidden = hours * 3_600_000; unlimited = free; lastUsed = used }
+        assertEquals(listOf("mucho", "poco", "libre"), listOf(app("nada"), app("libre", free = true), app("poco", 1), app("android", 90, system = true), app("mucho", 30), app("netto", 9)).busy("netto").map { it.pkg })
+        val now = 1000 * Device.DAY
+        assertEquals(listOf("vieja"), listOf(app("vieja", used = now - 200 * Device.DAY), app("usada", used = now - Device.DAY), app("nueva", installed = now - Device.DAY), app("android", system = true), app("netto")).unused("netto", now).map { it.pkg })
+    }
+
+    @Test fun `el reparto por tipos nunca pasa de lo ocupado`() {
+        val s = Storage.shares(100, 40, 30, 10, 5, 1, 20); assertEquals(listOf(30L, 10L, 5L, 1L, 4L, 10L, 40L), listOf(s.apps, s.photos, s.videos, s.audio, s.others, s.system, s.free))
+        val t = Storage.shares(100, 60, 35, 10, 5, 1, 20); assertEquals(20L, t.apps); assertEquals(0L, t.system)
+    }
+
     @Test fun `los servidores de velocidad deben usar https y su propio dominio`() {
         val json = """[{"name":"A","server":"//a.example/","dlURL":"garbage.php","ulURL":"empty.php"},{"name":"B","server":"http://b.example","dlURL":"d","ulURL":"u"},{"name":"C","server":"https://c.example","dlURL":"https://otro.example/d","ulURL":"u"},{"name":"D"}]"""
         val s = Speed.parse(json).single()

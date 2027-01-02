@@ -87,12 +87,16 @@ class MainActivity : Activity() {
 
     fun open(name: String) { push(Pages.create(this, name) ?: return) }
 
-    fun push(page: Page) { stack.last().hidden(); stack += page; display(); page.shown() }
+    fun push(page: Page) { stack.last().hidden(); stack += page; display(1); page.shown() }
 
-    private fun display() {
+    /** from: 1 al entrar en una sección, -1 al volver, 0 sin movimiento. Android lo omite si el usuario ha quitado las animaciones. */
+    private fun display(from: Int = 0) {
         val page = stack.last()
         content.removeAllViews()
         content.addView(page.view, FrameLayout.LayoutParams(FILL, FILL))
+        page.view.animate().cancel()
+        page.view.alpha = if (from == 0) 1f else 0f; page.view.translationX = from * ui.dp(24).toFloat()
+        if (from != 0) page.view.animate().alpha(1f).translationX(0f).setDuration(180)
         titleText.text = page.title
         backButton.visibility = if (stack.size > 1) View.VISIBLE else View.GONE
         if (stack.size > 1) titleText.setPadding(0, 0, 0, 0) else titleText.setPadding(ui.dp(12), 0, 0, 0)
@@ -111,7 +115,7 @@ class MainActivity : Activity() {
         if (stack.last().back()) return
         if (stack.size == 1) { finish(); return }
         stack.removeAt(stack.size - 1).let { it.hidden(); it.cancel.cancel() }
-        display()
+        display(-1)
         stack.last().shown()
     }
 

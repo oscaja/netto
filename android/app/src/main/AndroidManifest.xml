@@ -18,6 +18,9 @@
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:ignore="QueryAllPackagesPermission"/>
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES"/>
 
+    <!-- Actualizar Netto: Android pregunta siempre antes de instalar -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
