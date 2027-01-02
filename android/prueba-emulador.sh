@@ -31,8 +31,10 @@ back() { adb shell input keyevent BACK; sleep 1; }
 
 # Actualización desde la propia Netto: descarga de verdad la última publicada. La firma de esta prueba es otra, así que Android debe rechazarla.
 adb install "$3" || fail "No se instala la antigua."
+wifi "al empezar"
+echo "::notice::Consultas a GitHub que quedan desde esta dirección: $(curl -s https://api.github.com/rate_limit | tr -d ' \n' | grep -oP '"core":\{[^}]*\}'). La lista de la web trae: $(curl -sL https://github.com/oscaja/netto/releases.atom | grep -oP 'href="[^"]*/releases/tag/[^"]*"' | tr '\n' ' ')"
 adb shell am start -W -n $P/.MainActivity; sees "Hay una versión nueva de Netto"; shot aviso
-adb shell input tap 540 330; sees "Actualizar Netto"; tap "Actualizar Netto"; sees "Permite que Netto se actualice"; shot actualizar-permiso; tap "Cancelar"
+tap "Toca para actualizar"; sees "Actualizar Netto"; tap "Actualizar Netto"; sees "Permite que Netto se actualice"; shot actualizar-permiso; tap "Cancelar"
 adb shell appops set --uid $P REQUEST_INSTALL_PACKAGES allow; adb shell appops set $P REQUEST_INSTALL_PACKAGES allow
 tap "Actualizar Netto"; for _ in $(seq 40); do dump | grep -qE 'otra firma|text="Update"|No se ha' && break; sleep 1; done; shot actualizar
 echo "::notice::Actualizar: $(seen)"

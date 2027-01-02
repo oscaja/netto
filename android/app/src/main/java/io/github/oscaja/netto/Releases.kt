@@ -1,6 +1,7 @@
 // Aviso de versiones nuevas. Las de Android llevan etiquetas android-vX.Y.Z para no mezclarse con las de Windows.
 package io.github.oscaja.netto
 
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import org.json.JSONArray
@@ -10,6 +11,7 @@ class Release(val version: String, val notes: String, val page: String, val apk:
 
 object Releases {
     private const val URL_LIST = "https://api.github.com/repos/oscaja/netto/releases?per_page=50"
+    private const val FEED = "https://github.com/oscaja/netto/releases.atom"
     private const val PAGE = "https://github.com/oscaja/netto/releases/tag/"
     private const val FILES = "https://github.com/oscaja/netto/releases/download/"
     private val tag = Regex("""android-v(\d{1,5}\.\d{1,5}\.\d{1,5})""")
@@ -27,6 +29,10 @@ object Releases {
         }.maxWithOrNull { a, b -> compare(a.version, b.version) }
     }
 
+    /** Lo mismo con la lista pública de la web, que no trae los archivos ni las novedades en texto. */
+    fun parseFeed(xml: String) = Regex("href=\"" + Regex.escape(PAGE) + tag.pattern + "\"").findAll(xml).map { it.groupValues[1] }.maxWithOrNull(::compare)
+        ?.let { Release(it, "", "${PAGE}android-v$it", "${FILES}android-v$it/Netto.apk", "${FILES}android-v$it/SHA256SUMS.txt") }
+
     /** La suma de Netto.apk en un archivo hecho con sha256sum. */
     fun checksum(text: String) = Regex("(?m)^([0-9a-f]{64}) [ *]Netto\\.apk\\s*$").find(text)?.groupValues?.get(1)
 
@@ -39,10 +45,13 @@ object Releases {
         return 0
     }
 
-    fun latest(): Release? {
-        val c = URL(URL_LIST).openConnection() as HttpURLConnection
+    /** GitHub limita las consultas por dirección de internet, y muchos operadores la comparten entre clientes. Si la rechaza, queda la lista de la web. */
+    fun latest(): Release? = try { parse(read(URL_LIST)) } catch (_: IOException) { parseFeed(read(FEED)) }
+
+    private fun read(address: String): String {
+        val c = URL(address).openConnection() as HttpURLConnection
         c.connectTimeout = 10000; c.readTimeout = 10000
         c.setRequestProperty("User-Agent", "Netto")
-        try { return parse(c.inputStream.bufferedReader().use { it.readText() }) } finally { c.disconnect() }
+        try { return c.inputStream.bufferedReader().use { it.readText() } } finally { c.disconnect() }
     }
 }

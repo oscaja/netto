@@ -121,7 +121,7 @@ jobs:
       - name: Ver si la versión es nueva
         id: version
         run: |
-          version=$(sed -nE 's/.*versionName = "([0-9]+\.[0-9]+\.[0-9]+)".*/\1/p' app/build.gradle.kts)
+          version=$(sed -nE 's/^ *versionName = "([0-9]+\.[0-9]+\.[0-9]+)".*/\1/p' app/build.gradle.kts)
           test -n "$version"
           if gh release view "android-v$version" > /dev/null 2>&1; then echo "::notice::La $version ya está publicada."; exit 0; fi
           if [ -z "$FIRMA" ]; then echo "::error::Falta el secreto NETTO_FIRMA: no se publica."; exit 1; fi
