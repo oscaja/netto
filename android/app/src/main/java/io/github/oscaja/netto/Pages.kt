@@ -231,7 +231,7 @@ class UpdatesPage(a: MainActivity) : Page(a, "Actualizaciones") {
         return ui.scroll(body)
     }
 
-    private fun news(r: Release) = "Hay una versión nueva: ${r.version}\n\n${r.notes.substringBefore("\n## ").trim().replace("**", "").replace(Regex("(?m)^- "), "• ")}"
+    private fun news(r: Release) = "Hay una versión nueva: ${r.version}\n\n${r.notes.substringBefore("\n## ").trim().replace("**", "").replace(Regex("(?m)^- "), "• ")}".trim()
 
     override fun shown() { if (waiting) { waiting = false; if (updater.permitted()) start() } }
 

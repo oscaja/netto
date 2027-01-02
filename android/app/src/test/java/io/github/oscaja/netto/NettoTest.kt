@@ -101,6 +101,13 @@ class NettoTest {
         assertEquals(sum, Releases.checksum("$sum  Netto.apk\n")); assertNull(Releases.checksum("$sum  Netto.exe\n")); assertNull(Releases.checksum("abc  Netto.apk"))
     }
 
+    @Test fun `la lista de la web sirve si GitHub limita las consultas`() {
+        fun entry(t: String) = """<entry><link rel="alternate" type="text/html" href="https://github.com/oscaja/netto/releases/tag/$t"/><content type="html">&lt;a href="https://otro.example/android-v9.9.9"</content></entry>"""
+        val r = Releases.parseFeed(entry("v0.11.0") + entry("android-v0.9.0") + entry("android-v0.10.0"))!!
+        assertEquals("0.10.0", r.version); assertEquals("https://github.com/oscaja/netto/releases/download/android-v0.10.0/Netto.apk", r.apk)
+        assertNull(Releases.parseFeed(entry("v0.11.0")))
+    }
+
     @Test fun `segundo plano y sin usar solo señalan aplicaciones del usuario`() {
         fun app(pkg: String, hours: Long = 0, free: Boolean = false, system: Boolean = false, used: Long = 0, installed: Long = 0) = App(pkg, pkg, system, true, installed).apply { hidden = hours * 3_600_000; unlimited = free; lastUsed = used }
         assertEquals(listOf("mucho", "poco", "libre"), listOf(app("nada"), app("libre", free = true), app("poco", 1), app("android", 90, system = true), app("mucho", 30), app("netto", 9)).busy("netto").map { it.pkg })
