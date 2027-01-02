@@ -197,7 +197,7 @@ namespace Netto
                 stop = true;
                 status.Text = "Hay una actualización en marcha. Podrás cerrar Netto cuando termine.";
             };
-            if (!admin) status.Text = "Puedes buscar. Para instalar hace falta ser administrador.";
+            if (!admin) status.Text = "Pulsa Buscar para ver qué actualizaciones faltan. Para instalarlas hace falta ser administrador.";
             Refresh();
         }
 

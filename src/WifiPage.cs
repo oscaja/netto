@@ -21,7 +21,7 @@ namespace Netto
         public string Name { get { return Network.DisplayName; } }
         public string Weight { get { return Network.Connected ? "SemiBold" : "Normal"; } }
         public string Signal { get { return Network.Signal + " dBm · " + Wifi.LevelName(Network.Signal); } }
-        public string Color { get { return Wifi.LevelColor(Network.Signal); } }
+        public string Color { get { return Theme.Color(Wifi.LevelColor(Network.Signal)); } }
         public string Channel { get { return Network.Channel.ToString(); } }
         public string Width { get { return Network.Width + " MHz"; } }
         public string Band { get { return Wifi.BandName(Network.Band); } }
@@ -41,9 +41,7 @@ namespace Netto
 
         protected static Brush Make(string color)
         {
-            var brush = (Brush)new BrushConverter().ConvertFromString(color);
-            brush.Freeze();
-            return brush;
+            return Paints.Make(color);
         }
 
         /// <summary>El color de una red no cambia mientras Netto está abierto. La conectada usa siempre el de Netto.</summary>

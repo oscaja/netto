@@ -172,7 +172,12 @@ namespace Netto
             {
                 dynamic updates = Activator.CreateInstance(Type.GetTypeFromProgID("Microsoft.Update.AutoUpdate"));
                 object last = updates.Results.LastInstallationSuccessDate;
-                if (last is DateTime)
+                if (last is DateTime && ((DateTime)last).Year < 2000) // Windows da una fecha de 1601 si no ha instalado nada
+                {
+                    row.Value = "Ninguna"; row.Warning = true;
+                    row.Detail = "Windows no tiene anotada ninguna. Busca en Windows y drivers.";
+                }
+                else if (last is DateTime)
                 {
                     var date = DateTime.SpecifyKind((DateTime)last, DateTimeKind.Utc).ToLocalTime();
                     row.Value = date.ToString("dd/MM/yyyy");
@@ -386,7 +391,15 @@ namespace Netto
         public string Name;
         /// <summary>Título de la sección donde se resuelve.</summary>
         public string Section;
+        /// <summary>Botón que busca o analiza en esa sección, si hace falta pulsarlo para ver algo.</summary>
+        public string Start;
         public Func<CancellationToken, InfoRow> Run;
+
+        /// <summary>Conclusión, igual en la pantalla de inicio, en Revisión y en la aplicación de Android.</summary>
+        public static string Headline(int warnings, int failed)
+        {
+            return warnings == 1 ? "1 cosa que mirar" : warnings > 1 ? warnings + " cosas que mirar" : failed > 0 ? "Sin avisos" : "Todo en orden";
+        }
 
         static InfoRow Row(string value, string detail, bool warning) { return new InfoRow { Value = value, Detail = detail, Warning = warning }; }
 
@@ -424,13 +437,13 @@ namespace Netto
                     if (disks.Count == 0) throw new InvalidOperationException("Windows no ha dado este dato.");
                     return Combine(disks, "Windows no detecta problemas en ellos.");
                 } },
-                new ReviewCheck { Name = "Actualizaciones de Windows", Section = "Windows y drivers", Run = ct =>
+                new ReviewCheck { Name = "Actualizaciones de Windows", Section = "Windows y drivers", Start = "WinSearch", Run = ct =>
                 {
                     var found = WindowsUpdates.Search();
                     int required = found.Count(u => !u.IsDriver && !u.Optional);
                     return Pending(required, found.Count - required);
                 } },
-                new ReviewCheck { Name = "Aplicaciones por actualizar", Section = "Aplicaciones", Run = ct =>
+                new ReviewCheck { Name = "Aplicaciones por actualizar", Section = "Aplicaciones", Start = "UpdSearch", Run = ct =>
                 {
                     if (Winget.FindExe() == null) throw new InvalidOperationException("Este equipo no tiene winget.");
                     int unreadable;
@@ -438,9 +451,9 @@ namespace Netto
                     return count == 0 ? Row("Al día", "Todas las que winget reconoce.", false)
                         : Row(count == 1 ? "1 pendiente" : count + " pendientes", "Las versiones nuevas suelen corregir errores y fallos de seguridad.", true);
                 } },
-                new ReviewCheck { Name = "Espacio que puedes liberar", Section = "Limpieza", Run = ct =>
+                new ReviewCheck { Name = "Espacio que puedes liberar", Section = "Limpieza", Start = "ScanButton", Run = ct =>
                     Cleanable(Catalog.Create().Where(c => c.SelectedByDefault && !c.NeedsAdmin).Sum(c => Cleaner.Scan(c, ct).Bytes)) },
-                new ReviewCheck { Name = "Espacio libre", Section = "Archivos grandes", Run = ct =>
+                new ReviewCheck { Name = "Espacio libre", Section = "Archivos grandes", Start = "BigSearch", Run = ct =>
                 {
                     var drive = new DriveInfo(Path.GetPathRoot(Environment.SystemDirectory));
                     return Computer.SpaceAdvice(drive.AvailableFreeSpace, drive.TotalSize);

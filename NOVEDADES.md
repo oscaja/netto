@@ -1,3 +1,5 @@
-- Nueva sección Publicidad y extras: apaga con un clic los anuncios y sugerencias de Windows y de Edge, y vuelve atrás cuando quieras.
-- También permite apagar widgets, resultados de internet al buscar, datos de diagnóstico opcionales y otras funciones, una a una.
-- Quita varias aplicaciones preinstaladas a la vez, con una explicación de cada una, y te deja volver a instalarlas.
+- Al abrirse, Netto revisa el equipo y te dice si está todo en orden o qué hay que mirar. Cada aviso te lleva a su sección y empieza a buscar sin otro clic.
+- Modo oscuro: Netto sigue el modo claro u oscuro de Windows.
+- Aspecto renovado: título en cada sección, tablas más legibles y listas vacías que te dicen qué hacer.
+- La ventana ya cabe entera en portátiles con la pantalla ampliada.
+- Seguridad ya no muestra una fecha de 1601 si Windows nunca ha instalado actualizaciones.

@@ -21,6 +21,7 @@ namespace Netto
 
         public string Name { get { return Check.Name; } }
         public string Section { get { return "Abrir " + Check.Section; } }
+        public string Spoken { get { return Name + ": " + Value; } }
         public string Value { get { return result == null ? "" : result.Value; } }
         public string Detail { get { return result == null ? state : result.Detail; } }
         public bool Warning { get { return result != null && result.Warning; } }
@@ -44,7 +45,12 @@ namespace Netto
         readonly List<ReviewRow> rows = ReviewCheck.List().Select(c => new ReviewRow(c)).ToList();
         readonly CancellationTokenSource closing = new CancellationTokenSource();
 
-        public ReviewPage(Window window)
+        /// <summary>Avisa de cada resultado. Lo usa la pantalla de inicio, que muestra lo mismo.</summary>
+        public event Action Changed;
+        public IList<ReviewRow> Rows { get { return rows; } }
+        public bool Running { get; private set; }
+
+        public ReviewPage(Window window, HomePage home)
         {
             list = (ItemsControl)window.FindName("RevList");
             status = (TextBlock)window.FindName("RevStatus");
@@ -54,33 +60,52 @@ namespace Netto
             start.Click += async (s, e) => await RunAsync();
             window.Closing += (s, e) => closing.Cancel();
 
-            var tabs = (TabControl)window.FindName("Tabs");
             list.AddHandler(Button.ClickEvent, new RoutedEventHandler((s, e) =>
             {
                 var button = e.OriginalSource as Button;
                 var row = button == null ? null : button.Tag as ReviewRow;
-                if (row != null) tabs.SelectedItem = tabs.Items.Cast<TabItem>().First(t => (string)t.Header == row.Check.Section);
+                if (row != null) home.Open(row.Check);
             }));
         }
 
-        async Task RunAsync()
+        public async Task RunAsync()
         {
+            if (Running) return;
+            Running = true;
             start.IsEnabled = false;
             status.Text = "Revisando el equipo. Las actualizaciones pueden tardar un minuto…";
             foreach (var row in rows) row.Set(null, "Comprobando…", false);
+            Notify();
             await Task.WhenAll(rows.Select(RunAsync));
-            list.ItemsSource = rows.OrderByDescending(r => r.Warning).ThenByDescending(r => r.Failed).ToList();
-            int warnings = rows.Count(r => r.Warning), failed = rows.Count(r => r.Failed);
-            status.Text = (warnings == 0 ? (failed == 0 ? "Todo en orden." : "Sin avisos en lo que se ha podido comprobar.") : warnings == 1 ? "1 apartado que conviene revisar." : warnings + " apartados que conviene revisar.")
-                + (failed == 0 ? "" : " Sin comprobar: " + failed + ".");
+            Running = false;
+            Conclude();
             start.Content = "Volver a revisar";
             start.IsEnabled = true;
+        }
+
+        /// <summary>Repite un apartado, por ejemplo al volver de la sección donde se arregla.</summary>
+        public async Task RepeatAsync(ReviewRow row)
+        {
+            if (Running) return;
+            await RunAsync(row);
+            if (!Running) Conclude();
+        }
+
+        void Notify() { if (Changed != null) Changed(); }
+
+        void Conclude()
+        {
+            list.ItemsSource = rows.OrderByDescending(r => r.Warning).ThenByDescending(r => r.Failed).ToList();
+            int warnings = rows.Count(r => r.Warning), failed = rows.Count(r => r.Failed);
+            status.Text = ReviewCheck.Headline(warnings, failed) + "." + (failed == 0 ? "" : " Sin comprobar: " + failed + ".");
+            Notify();
         }
 
         async Task RunAsync(ReviewRow row)
         {
             try { row.Set(await Task.Run(() => row.Check.Run(closing.Token)), null, false); }
             catch (Exception ex) { row.Set(null, "No se ha podido comprobar: " + ex.Message, true); }
+            if (Running) Notify();
         }
     }
 

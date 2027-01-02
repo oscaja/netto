@@ -27,7 +27,7 @@ namespace Netto
         public string Maker { get { return entry.State == DeviceState.Away ? Devices.MakerOf(entry.Device.Mac) : entry.Device.Maker; } }
         public string Mac { get { return entry.Device.Mac; } }
         public string State { get { return entry.State == DeviceState.New ? "Nuevo" : entry.State == DeviceState.Present ? "Conectado" : "No está ahora"; } }
-        public string Color { get { return entry.State == DeviceState.New ? "#A33A00" : entry.State == DeviceState.Present ? "#1D7A4F" : "#55626F"; } }
+        public string Color { get { return Theme.Color(entry.State == DeviceState.New ? "#A33A00" : entry.State == DeviceState.Present ? "#1D7A4F" : "#55626F"); } }
         public string Seen
         {
             get
@@ -73,7 +73,7 @@ namespace Netto
                 if (!Try(Devices.Forget)) return;
                 entries = null;
                 list.ItemsSource = null;
-                list.Visibility = notice.Visibility = Visibility.Collapsed;
+                notice.Visibility = Visibility.Collapsed;
                 status.Text = "Lista borrada.";
             };
             window.Closing += (s, e) => { if (cancel != null) cancel.Cancel(); };
@@ -93,6 +93,8 @@ namespace Netto
             accept.IsEnabled = forget.IsEnabled = false;
             bar.Value = 0;
             bar.Visibility = Visibility.Visible;
+            object hint = list.Tag; // lo que dice la lista vacía
+            list.Tag = "Buscando…";
             status.Text = "Buscando equipos. Puede tardar medio minuto…";
             var progress = (IProgress<int>)new Progress<int>(v => bar.Value = v);
             try
@@ -124,6 +126,7 @@ namespace Netto
             cancel.Dispose();
             cancel = null;
             bar.Visibility = Visibility.Collapsed;
+            list.Tag = hint;
             start.Content = "Buscar dispositivos";
             accept.IsEnabled = forget.IsEnabled = true;
         }
@@ -133,7 +136,7 @@ namespace Netto
             title.Text = heading;
             text.Text = detail;
             accept.Visibility = entries.Any(x => x.State == DeviceState.New) ? Visibility.Visible : Visibility.Collapsed;
-            notice.Visibility = list.Visibility = Visibility.Visible;
+            notice.Visibility = Visibility.Visible;
             list.ItemsSource = entries.Select(x => new DeviceRow(x)).ToList();
         }
     }
@@ -217,7 +220,7 @@ namespace Netto
             Name = name;
             bool silent = stats.Silent;
             Level = silent ? "No responde" : Stability.LevelName(stats.Level(router));
-            Color = silent && router ? "#55626F" : Stability.LevelColor(stats.Level(router)); // hay routers que no contestan nunca
+            Color = Theme.Color(silent && router ? "#55626F" : Stability.LevelColor(stats.Level(router))); // hay routers que no contestan nunca
             Latency = silent ? "–" : stats.Latency + " ms";
             Jitter = silent ? "–" : stats.Jitter + " ms";
             Lost = stats.LostPercent.ToString("0.#") + " %";
@@ -262,7 +265,7 @@ namespace Netto
             refresh.IsEnabled = false;
             results.Visibility = Visibility.Visible;
             title.Text = "Midiendo…";
-            title.Foreground = Brushes.Black;
+            title.Foreground = Paints.Make("#17212B");
             text.Text = "Puedes seguir usando el equipo, pero evita descargas y vídeos.";
             rows.ItemsSource = null;
             chart.Show(samples, seconds);
@@ -294,7 +297,7 @@ namespace Netto
                 {
                     ShowRows(result);
                     title.Text = result.Title;
-                    title.Foreground = (Brush)new BrushConverter().ConvertFromString(Stability.LevelColor(result.Level));
+                    title.Foreground = Paints.Make(Stability.LevelColor(result.Level));
                     text.Text = result.Text + (vpn ? " Tienes una VPN activa: internet se mide a través de ella." : "");
                 }
                 status.Text = "Medido por " + (wifi ? "wifi" : "cable") + " durante " + (samples.Count >= 60 ? samples.Count / 60 + " min " + samples.Count % 60 + " s." : samples.Count + " s.");

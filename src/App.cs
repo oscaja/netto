@@ -5,11 +5,14 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Interop;
 using System.Windows.Markup;
+using System.Windows.Media;
 
 namespace Netto
 {
@@ -50,6 +53,27 @@ namespace Netto
         }
     }
 
+    /// <summary>Colores del tema para lo que se pinta desde el código.</summary>
+    static class Paints
+    {
+        [DllImport("dwmapi.dll")]
+        static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
+
+        public static Brush Make(string light)
+        {
+            var brush = (Brush)new BrushConverter().ConvertFromString(Theme.Color(light));
+            brush.Freeze();
+            return brush;
+        }
+
+        /// <summary>Barra de título oscura. Las versiones de Windows 10 que no la conocen la dejan clara.</summary>
+        public static void DarkTitle(Window window)
+        {
+            int on = 1;
+            DwmSetWindowAttribute(new WindowInteropHelper(window).Handle, 20, ref on, sizeof(int));
+        }
+    }
+
     public class MainController
     {
         public readonly Window Window;
@@ -62,7 +86,12 @@ namespace Netto
         public MainController()
         {
             using (var xaml = Assembly.GetExecutingAssembly().GetManifestResourceStream("MainWindow.xaml"))
-                Window = (Window)XamlReader.Load(xaml);
+            using (var reader = new StreamReader(xaml))
+                Window = (Window)XamlReader.Parse(Theme.Xaml(reader.ReadToEnd(), Theme.Dark));
+            // En un portátil con la pantalla ampliada la ventana no cabía y el título quedaba fuera.
+            Window.Width = Math.Min(Window.Width, SystemParameters.WorkArea.Width);
+            Window.Height = Math.Min(Window.Height, SystemParameters.WorkArea.Height);
+            if (Theme.Dark) Window.SourceInitialized += (s, e) => Paints.DarkTitle(Window);
 
             status = Find<TextBlock>("StatusText");
             diskText = Find<TextBlock>("DiskText");
@@ -96,7 +125,8 @@ namespace Netto
             new TransferPage(Window, new InstallPage(Window));
             new MapPage(Window);
             new RegistryPage(Window, admin);
-            new ReviewPage(Window);
+            var home = new HomePage(Window);
+            new HomeStatus(Window, home, new ReviewPage(Window, home));
             new ChecksPage(Window, "Sec", Security.Check, "Todo en orden.", new ProcessStartInfo("windowsdefender:") { UseShellExecute = true });
             new ChecksPage(Window, "Fal", () => Failures.Summarize(Failures.List()), "Nada grave ni repetido en los últimos " + Failures.Days + " días.",
                 new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "perfmon.exe"), "/rel") { UseShellExecute = true });
@@ -111,7 +141,7 @@ namespace Netto
             new ToolsPage(Window);
             new ComputerPage(Window);
             new WindowsPage(Window, admin, RestartAsAdmin);
-            new SelfUpdatePage(Window, new HomePage(Window), () => cancel != null);
+            new SelfUpdatePage(Window, home, () => cancel != null);
             UpdateDisk();
         }
 
@@ -262,14 +292,17 @@ namespace Netto
                 BorderThickness = new Thickness(0),
                 ItemsSource = row.Scan.Files.OrderByDescending(f => f.Size)
                     .Select(f => Format.Bytes(f.Size).PadLeft(9) + "   " + f.Path).ToList(),
-                FontFamily = new System.Windows.Media.FontFamily("Consolas"), FontSize = 12
+                FontFamily = new System.Windows.Media.FontFamily("Consolas"), FontSize = 12,
+                Background = Paints.Make("#FFFFFF"), Foreground = Paints.Make("#17212B")
             };
-            new Window
+            var files = new Window
             {
                 Title = row.Name + ": " + row.Scan.Count.ToString("N0") + " archivos, " + row.SizeText,
                 Owner = Window, Width = 900, Height = 520, Content = list,
                 WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false
-            }.ShowDialog();
+            };
+            if (Theme.Dark) files.SourceInitialized += (s, e) => Paints.DarkTitle(files);
+            files.ShowDialog();
         }
 
         void UpdateDisk()
