@@ -32,10 +32,15 @@ jobs:
           fi
           ls -l app/build/outputs/apk/*/*.apk
           cp app/build/outputs/apk/release/app-release.apk Netto-Android-prueba.apk
+          ./gradlew --console=plain -q -Pvieja assembleRelease && cp app/build/outputs/apk/release/app-release.apk Netto-antigua.apk
       - uses: actions/upload-artifact@v4
         with:
           name: Netto-Android-prueba
           path: android/Netto-Android-prueba.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Netto-antigua-solo-para-pruebas
+          path: android/Netto-antigua.apk
 
   emulador:
     needs: apk
@@ -48,6 +53,9 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: Netto-Android-prueba
+      - uses: actions/download-artifact@v4
+        with:
+          name: Netto-antigua-solo-para-pruebas
       - name: Preparar el Android virtual
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -82,7 +90,7 @@ jobs:
           sleep 10
           adb shell settings put global window_animation_scale 0
           adb shell settings put global transition_animation_scale 0
-          bash android/prueba-emulador.sh Netto-Android-prueba.apk shizuku.apk
+          bash android/prueba-emulador.sh Netto-Android-prueba.apk shizuku.apk Netto-antigua.apk
       - name: Qué ha hecho el wifi del emulador
         if: always()
         run: |

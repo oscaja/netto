@@ -6,13 +6,14 @@ Versión de Netto para Android 8 y posteriores. Es una aplicación propia, no un
 
 | Paso | Sección | Función |
 | --- | --- | --- |
+| Inicio | Estado | Dice si todo está en orden o cuántas cosas conviene mirar, con los mismos criterios que Revisión |
 | 1. Revisar | Revisión | Comprueba espacio, seguridad, batería, red y aplicaciones sin usar, y lleva a lo que necesita atención |
 |  | Seguridad | Parche, bloqueo, cifrado, depuración USB, accesibilidad y administradores |
-| 2. Actualizar | Actualizaciones | Lleva a la actualización de Android y a Google Play, y avisa de versiones nuevas de Netto |
+| 2. Actualizar | Actualizaciones | Lleva a la actualización de Android y a Google Play, y descarga e instala las versiones nuevas de Netto |
 | 3. Limpiar | Limpieza | Temporales, miniaturas, instaladores APK, papelera de Android y el aviso de Android para vaciar la caché |
 |  | Archivos grandes | Localiza archivos de más de 100 MB |
 |  | Duplicados | Encuentra archivos con contenido idéntico y conserva siempre una copia |
-|  | Almacenamiento | Muestra qué carpetas ocupan más y permite recorrerlas |
+|  | Almacenamiento | Reparto entre aplicaciones, fotos, vídeos, audio y lo demás, con sus archivos de mayor a menor, y las carpetas que más ocupan |
 |  | Aplicaciones | Tamaño, caché y último uso, con acceso a desinstalar o a sus ajustes |
 |  | Papelera | Recupera lo quitado desde Archivos grandes y Duplicados |
 | 4. Batería y equipo | Batería, Equipo | Estado, temperatura, ciclos y componentes |
@@ -71,6 +72,7 @@ Ninguno es obligatorio. Netto los pide al entrar en la sección que los necesita
 | Acceso a todos los archivos | Medir lo que ocupan y quitar los que elijas | Limpieza, Archivos grandes, Duplicados, Papelera y las carpetas de Almacenamiento |
 | Acceso a datos de uso | Saber cuánto ocupa cada aplicación y cuándo la usaste | Aplicaciones, y el aviso de aplicaciones sin usar de Revisión |
 | Ubicación precisa | Android la exige para ver las redes wifi cercanas | Analizador wifi |
+| Instalar aplicaciones de esta fuente | Instalar las versiones nuevas de Netto. Android pregunta siempre antes | El botón **Actualizar Netto**. Puedes seguir descargándolas de GitHub |
 
 **Acceso a todos los archivos**
 
@@ -94,6 +96,8 @@ Netto no lee tu posición ni envía tus archivos, tus aplicaciones o las redes q
 Netto también usa dos permisos que Android concede solo: ver las aplicaciones instaladas y pedir su desinstalación. Android siempre pregunta antes de quitar una.
 
 Al abrirse, Netto consulta en GitHub si hay una versión nueva y comprueba la red con 1.1.1.1, 8.8.8.8 y una página de prueba de Google. El test de velocidad usa los servidores de [LibreSpeed](https://librespeed.org) solo al pulsar el botón. No envía datos tuyos.
+
+Al actualizarse, Netto descarga el APK de este repositorio, comprueba su suma SHA-256 y se lo entrega a Android, que pregunta antes de instalar y rechaza cualquier archivo con otra firma.
 
 ## Componentes de otros autores
 

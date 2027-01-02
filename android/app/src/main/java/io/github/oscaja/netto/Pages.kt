@@ -4,8 +4,11 @@ package io.github.oscaja.netto
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import android.view.Gravity
 import android.view.View
+import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.TextView
 
 /** Todas las secciones. Aquí se añaden más. */
@@ -24,7 +27,7 @@ object Pages {
         "Limpieza" to "Temporales, miniaturas, instaladores, papelera de Android y caché",
         "Archivos grandes" to "Localiza archivos de más de 100 MB",
         "Duplicados" to "Encuentra archivos con contenido idéntico",
-        "Almacenamiento" to "Muestra qué carpetas ocupan más y permite recorrerlas",
+        "Almacenamiento" to "Qué llena el móvil: aplicaciones, fotos, vídeos y carpetas",
         "Aplicaciones" to "Cuánto ocupan, cuándo las usaste y cómo quitarlas",
         "Papelera" to "Recupera lo que has quitado con Netto o bórralo del todo",
         "Batería" to "Carga, estado, temperatura y ciclos",
@@ -37,6 +40,7 @@ object Pages {
         "Actualizaciones" -> UpdatesPage(a)
         "Limpieza" -> CleanPage(a)
         "Archivos grandes" -> LargePage(a)
+        "Fotos", "Vídeos", "Audio" -> LargePage(a, Kind.entries.first { it.label == name })
         "Duplicados" -> DuplicatesPage(a)
         "Almacenamiento" -> MapPage(a)
         "Aplicaciones" -> AppsPage(a)
@@ -57,17 +61,34 @@ object Pages {
 }
 
 class HomePage(a: MainActivity) : Page(a, MainActivity.HOME) {
+    private lateinit var headline: TextView
+    private lateinit var detail: TextView
+    private lateinit var mark: ImageView
+    private lateinit var space: TextView
+    private lateinit var bar: ProgressBar
+    private lateinit var alerts: LinearLayout
     private lateinit var netTitle: TextView
     private lateinit var netDetail: TextView
     private lateinit var update: LinearLayout
     private var loading = false
 
     override fun build(): View {
+        headline = ui.text("Comprobando…", 20f, bold = true)
+        detail = ui.hint("Almacenamiento, seguridad, batería y red.")
+        mark = ui.icon(R.drawable.ic_check, R.color.fillTeal, R.color.primary)
+        space = ui.text("", 15f); bar = ui.bar(0.0); alerts = ui.column()
         netTitle = ui.text("Comprobando la red…", 17f, bold = true)
         netDetail = ui.hint("")
         update = LinearLayout(a).apply { visibility = View.GONE }
-        val body = ui.column(ui.text("¿Qué quieres hacer?", 20f, bold = true), ui.hint("Para un mantenimiento completo, sigue los pasos del 1 al 4."), update, gap = 4)
-        fun add(v: View) = body.addView(v, LinearLayout.LayoutParams(FILL, WRAP).apply { topMargin = ui.dp(12) })
+        val body = ui.column()
+        fun add(v: View, gap: Int = 12) = body.addView(v, LinearLayout.LayoutParams(FILL, WRAP).apply { topMargin = ui.dp(gap) })
+        add(update, 0)
+        val state = ui.iconRow(mark, ui.row(ui.column(headline, detail, gap = 2), ui.next())).apply {
+            gravity = Gravity.CENTER_VERTICAL; isFocusable = true; background = ui.touchable(ui.shape(R.color.card, 8), 8); setOnClickListener { a.open("Revisión") }
+        }
+        add(ui.card(ui.column(state, ui.column(space, bar, gap = 6).apply { background = ui.touchable(ui.shape(R.color.card, 8), 8); isFocusable = true; setOnClickListener { a.open("Almacenamiento") } }, alerts, gap = 12)), 4)
+        add(ui.text("¿Qué quieres hacer?", 20f, bold = true), 20)
+        add(ui.hint("Para un mantenimiento completo, sigue los pasos del 1 al 4."), 4)
         for (s in Pages.steps) add(ui.card(ui.iconRow(ui.icon(s.icon, s.fill, s.tint),
             ui.column(ui.text(s.name, 17f, bold = true), ui.text(s.detail, 14f), ui.text(s.sections.joinToString(" · "), 13f, R.color.soft), gap = 3))) {
             a.open(s.sections.singleOrNull() ?: s.name)
@@ -76,9 +97,9 @@ class HomePage(a: MainActivity) : Page(a, MainActivity.HOME) {
             ui.button("Red y herramientas") { a.open("Red") }, ui.button("Analizador wifi") { a.open("Analizador wifi") }, gap = 12)))
         add(ui.button("Permisos") { a.open("Permisos") })
         add(ui.button("Historial") { a.open("Historial") })
-        add(ui.hint("Netto ${version(a)} · Código abierto").apply { gravity = android.view.Gravity.CENTER; setPadding(0, ui.dp(8), 0, 0) })
+        add(ui.hint("Netto ${version(a)} · Código abierto").apply { gravity = Gravity.CENTER })
         a.work(cancel, { Releases.latest() }, {}) { r -> if (r != null && Releases.compare(r.version, version(a)) > 0) {
-            update.addView(ui.card(ui.column(ui.text("Hay una versión nueva de Netto: ${r.version}", 15f, bold = true), ui.text("Ver novedades y descargar", 14f, R.color.primary, true), gap = 4)) { a.open("Actualizaciones") }, LinearLayout.LayoutParams(FILL, WRAP).apply { topMargin = ui.dp(8) })
+            update.addView(ui.card(ui.row(ui.column(ui.text("Hay una versión nueva de Netto: ${r.version}", 15f, bold = true), ui.hint("Toca para actualizar"), gap = 2), ui.next())) { a.open("Actualizaciones") }, LinearLayout.LayoutParams(FILL, WRAP).apply { bottomMargin = ui.dp(8) })
             update.visibility = View.VISIBLE
         } }
         return ui.scroll(body)
@@ -87,9 +108,30 @@ class HomePage(a: MainActivity) : Page(a, MainActivity.HOME) {
     override fun shown() {
         if (loading) return
         loading = true
-        a.work(cancel, { a.device.network() }, { loading = false; netTitle.text = "No se ha podido comprobar la red"; netDetail.text = it }) {
-            loading = false; netTitle.text = it[0].value; netDetail.text = it[0].detail
+        // Lo del propio móvil sale enseguida; la red puede tardar unos segundos si falla.
+        a.work(cancel, { Triple(a.device.total(), a.device.free(), a.device.review()) }, ::broken) { (total, free, local) ->
+            space.text = "${bytes(free)} libres de ${bytes(total)}"
+            bar.progress = ((1 - free.toDouble() / total) * 1000).toInt()
+            list(local.filter { it.warning })
+            a.work(cancel, { a.device.reviewNetwork() }, ::broken) { net ->
+                loading = false
+                netTitle.text = "Red: ${net.value.replaceFirstChar { it.lowercase() }}"; netDetail.text = net.detail
+                val bad = (local + net).filter { it.warning }
+                list(bad)
+                headline.text = if (bad.isEmpty()) "Todo en orden" else count(bad.size, "cosa que mirar", "cosas que mirar")
+                detail.text = if (bad.isEmpty()) "Almacenamiento, seguridad, batería y red, sin avisos." else "Toca cada una para saber qué hacer."
+                val (icon, fill, tint) = if (bad.isEmpty()) Triple(R.drawable.ic_ok, R.color.fillGreen, R.color.green) else Triple(R.drawable.ic_alert, R.color.fillAmber, R.color.amber)
+                mark.setImageResource(icon); mark.setColorFilter(ui.color(tint)); mark.background = ui.shape(fill, 12)
+            }
         }
+    }
+
+    private fun broken(why: String) { loading = false; headline.text = "No se ha podido comprobar"; detail.text = why }
+
+    private fun list(bad: List<Info>) {
+        alerts.removeAllViews()
+        for (i in bad) alerts.addView(ui.link(i.name, i.value, R.color.warn, { a.open(i.page ?: "Revisión") }))
+        alerts.visibility = if (bad.isEmpty()) View.GONE else View.VISIBLE
     }
 }
 
@@ -135,20 +177,13 @@ class PermissionsPage(a: MainActivity) : InfoPage(a, "Permisos", "Ninguno es obl
         listOf(
             row("Acceso a todos los archivos", a.device.canReadFiles(), "Mide y quita los archivos que elijas. Sin él no funcionan Limpieza, Archivos grandes, Duplicados, las carpetas de Almacenamiento ni Papelera.", "Limpieza"),
             row("Acceso a datos de uso", a.device.canReadUsage(), "Dice cuánto ocupa cada aplicación y cuándo la usaste. Sin él no funciona Aplicaciones, y Revisión no dice cuáles no usas.", "Aplicaciones"),
-            row("Ubicación precisa", WifiScanner(a.applicationContext).permitted(), "Android la exige para ver las redes wifi cercanas, y debe estar encendida. Netto no lee tu posición. Sin ella no funciona Analizador wifi.", "Analizador wifi"))
+            row("Ubicación precisa", WifiScanner(a.applicationContext).permitted(), "Android la exige para ver las redes wifi cercanas, y debe estar encendida. Netto no lee tu posición. Sin ella no funciona Analizador wifi.", "Analizador wifi"),
+            row("Instalar sus actualizaciones", Updater(a).permitted(), "Deja que Netto se actualice sin pasar por el navegador. Android pregunta siempre antes de instalar.", "Actualizaciones"))
     })
 
 class ReviewPage(a: MainActivity) : InfoPage(a, "Revisión", "Solo mira, no cambia nada. Lo que necesita atención sale primero.", load = {
     val d = a.device
-    val security = d.security()
-    val alerts = security.count { it.warning }
-    val battery = d.battery()
-    val hot = battery.firstOrNull { it.warning }
-    val net = d.network()[0]
-    val rows = arrayListOf(d.storage(),
-        Info("Seguridad", if (alerts == 0) "Sin avisos" else count(alerts, "aviso", "avisos"), security.filter { it.warning }.joinToString { it.name }, alerts > 0, "Seguridad"),
-        Info("Batería", hot?.value ?: battery[0].value, hot?.detail ?: battery.getOrNull(1)?.value.orEmpty(), hot != null, "Batería"),
-        Info("Red", net.value, net.detail, net.warning, "Red"))
+    val rows = ArrayList(d.review() + d.reviewNetwork())
     if (d.canReadFiles()) a.trash.list().let { t -> if (t.isNotEmpty()) rows += Info("Papelera de Netto", bytes(t.sum()), "Ese espacio se libera al vaciarla.", page = "Papelera") }
     if (d.canReadUsage()) {
         val old = System.currentTimeMillis() - 180 * Device.DAY
@@ -161,26 +196,62 @@ class ReviewPage(a: MainActivity) : InfoPage(a, "Revisión", "Solo mira, no camb
 private fun List<Trashed>.sum() = sumOf { it.size }
 
 class UpdatesPage(a: MainActivity) : Page(a, "Actualizaciones") {
+    private val updater = Updater(a)
+    private lateinit var state: TextView
+    private lateinit var get: TextView
+    private lateinit var web: TextView
+    private lateinit var bar: ProgressBar
+    private var release: Release? = null
+    private var waiting = false // ha ido a los Ajustes a dar el permiso
+
     override fun build(): View {
-        val state = ui.hint("Consultando GitHub…")
-        val get = ui.button("Ver en GitHub", true) { }.apply { visibility = View.GONE }
+        state = ui.hint("Consultando GitHub…")
+        get = ui.button("Actualizar Netto", true, ::start).apply { visibility = View.GONE }
+        web = ui.button("Ver en GitHub") { release?.let { a.launch(Intent(Intent.ACTION_VIEW, Uri.parse(it.page))) } }.apply { visibility = View.GONE }
+        bar = ui.bar(0.0).apply { visibility = View.GONE }
         val body = ui.column(
-            ui.hint("Android no deja que otra aplicación instale estas actualizaciones. Netto te lleva a donde se hacen."),
+            ui.card(ui.column(ui.text("Netto ${version(a)}", 17f, bold = true), state, bar, get, web, gap = 8)),
             ui.card(ui.column(ui.text("Android", 17f, bold = true), ui.hint("Versión ${android.os.Build.VERSION.RELEASE}, parche ${android.os.Build.VERSION.SECURITY_PATCH}."), ui.button("Buscar actualización") { a.launch(a.device.systemUpdate()) }, gap = 8)),
             ui.card(ui.column(ui.text("Aplicaciones", 17f, bold = true), ui.hint("En Google Play, toca tu foto y después Gestionar aplicaciones y dispositivo."),
                 ui.button("Abrir Google Play") { a.packageManager.getLaunchIntentForPackage("com.android.vending")?.let(a::launch) ?: a.toast("Este equipo no tiene Google Play.") }, gap = 8)),
-            ui.card(ui.column(ui.text("Netto ${version(a)}", 17f, bold = true), state, get, gap = 8)), gap = 12)
+            ui.hint("Android no deja que Netto actualice el sistema ni otras aplicaciones: te lleva a donde se hace."), gap = 12)
         a.work(cancel, { Releases.latest() }, { state.text = "No se ha podido consultar: $it" }) { r ->
             if (r == null) state.text = "Todavía no hay versiones de Android publicadas."
             else if (Releases.compare(r.version, version(a)) <= 0) state.text = "Tienes la última versión."
             else {
-                state.text = "Hay una versión nueva: ${r.version}\n\n${r.notes.substringBefore("\n## ").trim()}"
-                get.visibility = View.VISIBLE
-                get.setOnClickListener { a.launch(Intent(Intent.ACTION_VIEW, Uri.parse(r.page))) }
+                release = r
+                state.text = news(r)
+                web.visibility = View.VISIBLE
+                if (r.apk.isNotEmpty() && r.sums.isNotEmpty()) get.visibility = View.VISIBLE
             }
         }
         return ui.scroll(body)
     }
+
+    private fun news(r: Release) = "Hay una versión nueva: ${r.version}\n\n${r.notes.substringBefore("\n## ").trim()}"
+
+    override fun shown() { if (waiting) { waiting = false; if (updater.permitted()) start() } }
+
+    private fun start() {
+        val r = release ?: return
+        if (!updater.permitted()) {
+            a.confirm("Permite que Netto se actualice", "Android pide permiso para que una aplicación instale otras. Netto lo usa solo para instalar sus propias versiones.\n\nEn la pantalla que se abre, activa «Permitir de esta fuente» y vuelve con Atrás.", "Abrir ajustes") {
+                waiting = true
+                a.launch(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${a.packageName}")))
+            }
+            return
+        }
+        ui.enable(get, false)
+        bar.progress = 0; bar.visibility = View.VISIBLE
+        state.text = "Descargando la ${r.version}…"
+        a.work(cancel, { updater.download(r, cancel) { n -> a.runOnUiThread { bar.progress = n * 10 } } }, { end("No se ha podido descargar: $it.") }) { file ->
+            bar.visibility = View.GONE
+            state.text = "Android te pregunta si quieres actualizar. Al terminar, Netto se cierra: vuelve a abrirlo."
+            updater.install(file, ::end)
+        }
+    }
+
+    private fun end(text: String) { bar.visibility = View.GONE; ui.enable(get, true); state.text = text }
 }
 
 class HistoryPage(a: MainActivity) : Page(a, "Historial") {

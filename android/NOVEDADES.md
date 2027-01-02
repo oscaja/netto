@@ -1,14 +1,17 @@
-- Ver la MAC de los dispositivos de tu red, con su fabricante. Es una opción avanzada que necesita la aplicación Shizuku. Netto te guía paso a paso.
-- Con la MAC se reconocen mejor los equipos nuevos.
+- La pantalla de inicio dice de un vistazo cómo está el móvil y qué conviene mirar. Cada aviso lleva a su sección.
+- Almacenamiento enseña qué llena el móvil: aplicaciones, fotos, vídeos, audio y lo demás. Al tocar un tipo ves sus archivos, de mayor a menor.
+- Miniaturas de tus fotos y vídeos, e iconos de las aplicaciones, para reconocer lo que vas a quitar.
+- Netto se actualiza desde la propia aplicación, sin pasar por el navegador. Esta vez aún tienes que descargarla tú.
+- La depuración USB ya no sale como aviso si usas Shizuku, que la necesita.
 
 ## Instalar
 
 1. Desde el móvil, descarga **Netto.apk**, en la sección Assets de esta página.
 2. Abre el archivo descargado. Android dirá que el navegador no puede instalar aplicaciones: toca **Ajustes**, activa **Permitir de esta fuente** y vuelve atrás.
 3. Toca **Instalar**. Si Google Play Protect avisa de que no conoce la aplicación, toca **Más detalles** y **Instalar de todas formas**. Avisa porque Netto no está en Google Play.
-4. Al terminar puedes desactivar **Permitir de esta fuente**.
+4. Al terminar puedes desactivar **Permitir de esta fuente** para el navegador.
 
-Si ya tienes Netto 0.2.0 o 0.3.0, se actualiza encima y conserva sus datos. Si tenías una versión de prueba, desinstálala antes: llevaba otra firma.
+Si ya tienes una versión anterior de esta página, se actualiza encima y conserva sus datos. Si tenías una versión de prueba, desinstálala antes: llevaba otra firma.
 
 ## Permisos
 
@@ -19,6 +22,7 @@ Ninguno es obligatorio. Netto los pide al entrar en la sección que los necesita
 | Acceso a todos los archivos | Medir lo que ocupan y quitar los que elijas | Limpieza, Archivos grandes, Duplicados, Papelera y las carpetas de Almacenamiento |
 | Acceso a datos de uso | Saber cuánto ocupa cada aplicación y cuándo la usaste | Aplicaciones, y el aviso de aplicaciones sin usar de Revisión |
 | Ubicación precisa | Android la exige para ver las redes wifi cercanas | Analizador wifi |
+| Instalar aplicaciones de esta fuente | Instalar las versiones nuevas de Netto. Android pregunta siempre antes | El botón **Actualizar Netto**. Puedes seguir descargándolas de GitHub |
 
 **Acceso a todos los archivos**
 

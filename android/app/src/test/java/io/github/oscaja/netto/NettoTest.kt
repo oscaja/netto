@@ -92,6 +92,20 @@ class NettoTest {
         assertTrue(Releases.compare("0.10.0", "0.9.9") > 0); assertEquals(0, Releases.compare("1.0", "1.0.0"))
     }
 
+    @Test fun `solo descarga Netto de su propia versión y con suma`() {
+        val base = "https://github.com/oscaja/netto/releases/download/android-v2.0.0/"
+        fun json(apk: String) = """[{"tag_name":"android-v2.0.0","assets":[{"name":"Netto.apk","browser_download_url":"$apk"},{"name":"SHA256SUMS.txt","browser_download_url":"${base}SHA256SUMS.txt"}]}]"""
+        assertEquals("${base}Netto.apk", Releases.parse(json("${base}Netto.apk"))!!.apk); assertEquals("${base}SHA256SUMS.txt", Releases.parse(json("x"))!!.sums)
+        assertEquals("", Releases.parse(json("https://otro.example/Netto.apk"))!!.apk); assertEquals("", Releases.parse("""[{"tag_name":"android-v2.0.0"}]""")!!.apk)
+        val sum = "ab".repeat(32)
+        assertEquals(sum, Releases.checksum("$sum  Netto.apk\n")); assertNull(Releases.checksum("$sum  Netto.exe\n")); assertNull(Releases.checksum("abc  Netto.apk"))
+    }
+
+    @Test fun `el reparto por tipos nunca pasa de lo ocupado`() {
+        val s = Storage.shares(100, 40, 30, 10, 5, 1, 20); assertEquals(listOf(30L, 10L, 5L, 1L, 4L, 10L, 40L), listOf(s.apps, s.photos, s.videos, s.audio, s.others, s.system, s.free))
+        val t = Storage.shares(100, 60, 35, 10, 5, 1, 20); assertEquals(20L, t.apps); assertEquals(0L, t.system)
+    }
+
     @Test fun `los servidores de velocidad deben usar https y su propio dominio`() {
         val json = """[{"name":"A","server":"//a.example/","dlURL":"garbage.php","ulURL":"empty.php"},{"name":"B","server":"http://b.example","dlURL":"d","ulURL":"u"},{"name":"C","server":"https://c.example","dlURL":"https://otro.example/d","ulURL":"u"},{"name":"D"}]"""
         val s = Speed.parse(json).single()

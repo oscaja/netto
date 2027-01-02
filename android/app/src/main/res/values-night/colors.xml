@@ -17,4 +17,11 @@
     <color name="fillBlue">#1D2E4A</color>
     <color name="fillGreen">#173828</color>
     <color name="fillAmber">#40301A</color>
+    <!-- Tipos de archivo, siempre en este orden -->
+    <color name="type1">#338CED</color>
+    <color name="type2">#E76624</color>
+    <color name="type3">#00A888</color>
+    <color name="type4">#D28E05</color>
+    <color name="type5">#E24D8B</color>
+    <color name="type6">#71808B</color>
 </resources>

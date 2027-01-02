@@ -68,10 +68,14 @@ abstract class GatedPage(a: MainActivity, title: String) : Page(a, title) {
             val list = items()
             val r = trash.move(list)
             if (r.done.isNotEmpty()) a.history.add("$title: ${result(r, "a la papelera de Netto")}")
+            rescan(r.done.map { it.file })
             DeleteResult(r.done, asked - r.done.size)
         }, failed(status)) { done(); status.text = result(it, "en la papelera de Netto") + " El espacio se libera al vaciarla." }
     }
 }
+
+/** Avisa a la galería de que unos archivos ya no están, o han vuelto. */
+fun Page.rescan(files: List<File>) { if (files.isNotEmpty()) android.media.MediaScannerConnection.scanFile(a.applicationContext, files.map { it.path }.toTypedArray(), null, null) }
 
 class CleanPage(a: MainActivity) : GatedPage(a, "Limpieza") {
     private lateinit var status: TextView
@@ -138,12 +142,13 @@ class CleanPage(a: MainActivity) : GatedPage(a, "Limpieza") {
 class FilesPage(a: MainActivity, private val c: Category) : Page(a, c.name) {
     override fun build(): View {
         val lines = ui.Lines(false, {}) { a.openFile((it.item as Item).file) }
-        lines.show(c.items.map { Line(it, it.file.name, it.file.parent.orEmpty(), bytes(it.size)) })
+        lines.show(c.items.map { Line(it, it.file.name, it.file.parent.orEmpty(), bytes(it.size), picture = Pictures.file(it.file)) })
         return listPage(this, ui.hint("Toca un archivo para abrirlo."), ui.text("${count(c.items.size, "archivo", "archivos")}, ${bytes(c.size)}", bold = true), lines, View(a))
     }
 }
 
-class LargePage(a: MainActivity) : GatedPage(a, "Archivos grandes") {
+/** Archivos de más de 100 MB o, con kind, todos los de un tipo. */
+class LargePage(a: MainActivity, private val kind: Kind? = null) : GatedPage(a, kind?.label ?: "Archivos grandes") {
     private lateinit var status: TextView
     private lateinit var lines: Ui.Lines
     private lateinit var remove: TextView
@@ -154,17 +159,17 @@ class LargePage(a: MainActivity) : GatedPage(a, "Archivos grandes") {
         remove = ui.button("Mover a la papelera", true, ::ask)
         lines = ui.Lines(true, { ui.enable(remove, lines.chosen.isNotEmpty()); if (lines.chosen.isNotEmpty()) status.text = "Seleccionado: ${bytes(lines.chosen.sumOf { (it as Item).size })}." }) { a.openFile((it.item as Item).file) }
         ui.enable(remove, false)
-        return listPage(this, ui.hint("Archivos de más de 100 MB. Toca uno para abrirlo antes de decidir."), status, lines, remove)
+        return listPage(this, ui.hint(if (kind == null) "Archivos de más de 100 MB. Toca uno para abrirlo antes de decidir." else "De mayor a menor. Toca uno para abrirlo antes de decidir. Los de Android/media son de aplicaciones como WhatsApp y pueden dejar de verse en ellas."), status, lines, remove)
     }
 
     override fun started() {
         val roots = a.device.roots()
-        a.work(cancel, { Storage.large(roots, 100_000_000, cancel) }, failed(status)) { items = it; show() }
+        a.work(cancel, { if (kind == null) Storage.large(roots, 100_000_000, cancel) else Storage.ofKind(roots, kind, cancel) }, failed(status)) { items = it; show() }
     }
 
     private fun show() {
-        lines.show(items.map { Line(it, it.file.name, "${where(it.file)} · ${day(it.modified)}", bytes(it.size)) })
-        status.text = if (items.isEmpty()) "No hay archivos de más de 100 MB." else "${count(items.size, "archivo", "archivos")}, ${bytes(items.sumOf { it.size })}."
+        lines.show(items.map { Line(it, it.file.name, "${where(it.file)} · ${day(it.modified)}", bytes(it.size), picture = Pictures.file(it.file)) })
+        status.text = if (items.isEmpty()) (if (kind == null) "No hay archivos de más de 100 MB." else "No hay ninguno.") else "${count(items.size, "archivo", "archivos")}, ${bytes(items.sumOf { it.size })}."
     }
 
     private fun ask() {
@@ -208,7 +213,7 @@ class DuplicatesPage(a: MainActivity) : GatedPage(a, "Duplicados") {
 
     private fun show() {
         lines.show(groups.flatMapIndexed { n, g -> listOf(Line("grupo ${g[0].file.path}", "Grupo ${n + 1}: ${g.size} copias", "${bytes(g[0].size)} cada una", checkable = false, header = true)) +
-            g.map { Line(it, it.file.name, "${where(it.file)} · ${day(it.modified)}") } })
+            g.map { Line(it, it.file.name, "${where(it.file)} · ${day(it.modified)}", picture = Pictures.file(it.file)) } })
         status.text = if (groups.isEmpty()) "No hay duplicados." else "${count(groups.size, "grupo", "grupos")}. Se pueden liberar ${bytes(groups.sumOf { it[0].size * (it.size - 1) })}."
     }
 
@@ -227,17 +232,46 @@ class DuplicatesPage(a: MainActivity) : GatedPage(a, "Duplicados") {
 
 class MapPage(a: MainActivity) : GatedPage(a, "Almacenamiento") {
     private lateinit var body: LinearLayout
+    private lateinit var top: LinearLayout
     private lateinit var path: TextView
     private var dir: File? = null
     private var root: File? = null
     private var job = Cancel()
 
     override fun main(): View {
-        val total = a.device.total(); val free = a.device.free()
+        top = ui.column()
+        summary()
         path = ui.text("", 16f, bold = true)
         body = ui.column()
-        return ui.scroll(ui.column(ui.card(ui.column(ui.text("${bytes(free)} libres de ${bytes(total)}", 17f, bold = true), ui.bar(1 - free.toDouble() / total),
-            ui.hint("Las carpetas de abajo son tus archivos. El resto lo usan Android y las aplicaciones: míralo en Aplicaciones."), gap = 8)), path, body, gap = 12))
+        return ui.scroll(ui.column(ui.card(top), path, body, gap = 12))
+    }
+
+    override fun again() = summary()
+
+    /** Qué llena el móvil. Cada tipo lleva a donde se puede quitar. */
+    private fun summary() {
+        val total = a.device.total(); val free = a.device.free()
+        a.work(cancel, { a.device.shares() }, { }) { s ->
+            top.removeAllViews()
+            fun add(v: View, gap: Int = 0) = top.addView(v, LinearLayout.LayoutParams(FILL, WRAP).apply { topMargin = ui.dp(gap) })
+            add(ui.text("${bytes(free)} libres de ${bytes(total)}", 19f, bold = true))
+            if (s == null) {
+                add(ui.bar(1 - free.toDouble() / total), 10)
+                add(ui.hint("Con el permiso de datos de uso, aquí verás cuánto ocupan tus aplicaciones, fotos y vídeos."), 8)
+                add(ui.button("Ver qué ocupa más") { a.open("Aplicaciones") }, 10)
+            } else {
+                add(SplitBar(ui, listOf(s.apps to R.color.type1, s.photos to R.color.type2, s.videos to R.color.type3, s.audio to R.color.type4, s.others to R.color.type5, s.system to R.color.type6, s.free to R.color.line)), 12)
+                for ((name, size, color) in listOf(Triple("Aplicaciones", s.apps, R.color.type1), Triple("Fotos", s.photos, R.color.type2), Triple("Vídeos", s.videos, R.color.type3), Triple("Audio", s.audio, R.color.type4)))
+                    add(ui.link(name, bytes(size), R.color.ink, { a.open(name) }, color), if (name == "Aplicaciones") 6 else 0)
+                for ((name, size, color) in listOf(Triple("Otros archivos", s.others, R.color.type5), Triple("Android y lo que no detalla", s.system, R.color.type6)))
+                    add(LinearLayout(a).apply {
+                        gravity = android.view.Gravity.CENTER_VERTICAL; minimumHeight = ui.dp(44)
+                        addView(View(a).apply { background = ui.shape(color, 4) }, LinearLayout.LayoutParams(ui.dp(12), ui.dp(12)).apply { marginEnd = ui.dp(10) })
+                        addView(ui.text(name, 15f), LinearLayout.LayoutParams(0, WRAP, 1f)); addView(ui.text(bytes(size), 15f, bold = true), LinearLayout.LayoutParams(WRAP, WRAP).apply { marginEnd = ui.dp(26) })
+                    })
+                add(ui.hint("Toca un tipo para ver sus archivos y quitar lo que sobra. Abajo están tus carpetas."), 6)
+            }
+        }
     }
 
     override fun started() = a.device.roots().let { if (it.size == 1) open(it[0], it[0]) else chooseRoot() }
@@ -305,7 +339,7 @@ class AppsPage(a: MainActivity) : GatedPage(a, "Aplicaciones") {
         val list = apps.filter { system || !it.system }.sortedWith(if (byUse) compareBy { it.lastUsed } else compareByDescending { it.size })
         lines.show(list.map { app ->
             val used = if (app.lastUsed > 0) "Último uso: ${day(app.lastUsed)}" else "Sin uso registrado en un año"
-            Line(app, app.name, used + (if (app.cache > 1_000_000) " · Caché: ${bytes(app.cache)}" else "") + if (app.enabled) "" else " · Desactivada", if (app.size < 0) "–" else bytes(app.size))
+            Line(app, app.name, used + (if (app.cache > 1_000_000) " · Caché: ${bytes(app.cache)}" else "") + if (app.enabled) "" else " · Desactivada", if (app.size < 0) "–" else bytes(app.size), picture = Pictures.app(app.pkg))
         })
         status.text = "${count(list.size, "aplicación", "aplicaciones")}, ${bytes(list.sumOf { maxOf(0, it.size) })}."
     }
@@ -330,7 +364,7 @@ class TrashPage(a: MainActivity) : GatedPage(a, "Papelera") {
         status = ui.hint("")
         restore = ui.button("Recuperar", false) {
             val chosen = lines.chosen.map { it as Trashed }; val trash = a.trash
-            a.work(cancel, { val ok = chosen.count { trash.restore(it) != null }; if (ok > 0) a.history.add("Papelera: ${count(ok, "archivo recuperado", "archivos recuperados")}."); ok }, failed(status)) {
+            a.work(cancel, { val back = chosen.mapNotNull { trash.restore(it) }; rescan(back); val ok = back.size; if (ok > 0) a.history.add("Papelera: ${count(ok, "archivo recuperado", "archivos recuperados")}."); ok }, failed(status)) {
                 load(); status.text = count(it, "archivo recuperado.", "archivos recuperados.") + if (it < chosen.size) " No se han podido recuperar ${chosen.size - it}." else ""
             }
         }
@@ -353,7 +387,7 @@ class TrashPage(a: MainActivity) : GatedPage(a, "Papelera") {
     private fun load() {
         val items = a.trash.list()
         lines.chosen.clear()
-        lines.show(items.map { Line(it, it.origin.name, "${where(it.origin)} · ${day(it.date)}", bytes(it.size)) })
+        lines.show(items.map { Line(it, it.origin.name, "${where(it.origin)} · ${day(it.date)}", bytes(it.size), picture = Pictures.file(it.file, it.origin.name)) })
         status.text = if (items.isEmpty()) "La papelera está vacía." else "${count(items.size, "archivo", "archivos")}, ${bytes(items.sumOf { it.size })}."
     }
 }

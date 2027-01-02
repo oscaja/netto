@@ -7,8 +7,11 @@ android {
         applicationId = "io.github.oscaja.netto"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.4.0"
+        // «-Pvieja» crea una versión antigua, para probar la actualización en el emulador.
+        val old = providers.gradleProperty("vieja").isPresent
+        versionCode = if (old) 1 else 5
+        versionName = "0.5.0"
+        if (old) versionName = "0.1.0"
     }
     // La clave no está en el repositorio. Sin ella se firma con una provisional, solo para probar.
     val key = System.getenv("NETTO_KEYSTORE")
